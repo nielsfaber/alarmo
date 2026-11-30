@@ -175,3 +175,68 @@ async def test_migrated_custom_entity_id_is_kept(hass, enable_custom_integration
 
         await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
+async def test_entity_of_other_integration_is_not_migrated(
+    hass, enable_custom_integrations
+):
+    """An entity of another integration at the name slug is left alone."""
+    area = AreaFactory.create_area(area_id="area_1", name="Test")
+    storage, entry = setup_alarmo_entry(
+        hass, areas=[area], sensors=[], entry_id="migrate_other"
+    )
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        PLATFORM, "other", "other_panel", suggested_object_id="test"
+    )
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        other = registry.async_get("alarm_control_panel.test")
+        assert other.platform == "other"
+        assert other.unique_id == "other_panel"
+        entities = _alarmo_entities(hass)
+        assert len(entities) == 1
+        assert entities[0].unique_id == "alarmo_area_area_1"
+        assert entities[0].entity_id == "alarm_control_panel.test_2"
+        assert hass.states.get("alarm_control_panel.test_2").state == "disarmed"
+
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
+async def test_suffixed_entity_id_is_kept_when_slug_is_taken(
+    hass, enable_custom_integrations
+):
+    """A suffixed entity_id is kept if the slug is owned by another entity."""
+    area = AreaFactory.create_area(area_id="area_1", name="Test")
+    storage, entry = setup_alarmo_entry(
+        hass, areas=[area], sensors=[], entry_id="migrate_taken"
+    )
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        PLATFORM, "other", "other_panel", suggested_object_id="test"
+    )
+    registry.async_get_or_create(
+        PLATFORM,
+        "alarmo",
+        "alarmo_area_area_1",
+        suggested_object_id="test_2",
+        config_entry=entry,
+    )
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        entities = _alarmo_entities(hass)
+        assert len(entities) == 1
+        assert entities[0].entity_id == "alarm_control_panel.test_2"
+        assert hass.states.get("alarm_control_panel.test_2").state == "disarmed"
+
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()

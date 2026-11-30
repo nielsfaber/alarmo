@@ -107,8 +107,11 @@ def _async_migrate_registry_entry(hass, entity_id: str, new_unique_id: str) -> s
         legacy_entity_id = entity_registry.async_get_entity_id(
             PLATFORM, const.DOMAIN, entity_id
         )
-        if legacy_entity_id is None and entity_registry.async_get(entity_id):
-            legacy_entity_id = entity_id
+        if legacy_entity_id is None:
+            # Fall back to the entity_id, but only take over our own entity.
+            registry_entry = entity_registry.async_get(entity_id)
+            if registry_entry and registry_entry.platform == const.DOMAIN:
+                legacy_entity_id = entity_id
         if legacy_entity_id:
             _LOGGER.info(
                 "Migrating %s unique_id from %s to %s",
@@ -124,14 +127,27 @@ def _async_migrate_registry_entry(hass, entity_id: str, new_unique_id: str) -> s
         # Fix an entry that owns our unique_id under a suffixed entity_id
         # (e.g. area_2) caused by an earlier collision. Other entity_ids
         # may have been chosen by the user and are kept.
-        _LOGGER.warning(
-            "Updating stale entity %s -> %s (unique_id=%s)",
-            current_entity_id,
-            entity_id,
-            new_unique_id,
-        )
-        entity_registry.async_update_entity(current_entity_id, new_entity_id=entity_id)
-        current_entity_id = entity_id
+        try:
+            entity_registry.async_update_entity(
+                current_entity_id, new_entity_id=entity_id
+            )
+        except ValueError:
+            # The entity_id is taken (e.g. by another integration), keep
+            # the suffixed entity_id so that the area still gets a panel.
+            _LOGGER.warning(
+                "Cannot rename %s to %s (unique_id=%s), entity_id is already in use",
+                current_entity_id,
+                entity_id,
+                new_unique_id,
+            )
+        else:
+            _LOGGER.warning(
+                "Updated stale entity %s -> %s (unique_id=%s)",
+                current_entity_id,
+                entity_id,
+                new_unique_id,
+            )
+            current_entity_id = entity_id
 
     return current_entity_id or entity_id
 
