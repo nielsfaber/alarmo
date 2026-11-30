@@ -1,5 +1,6 @@
 """Initialization of Alarmo alarm_control_panel platform."""
 
+import re
 import logging
 import datetime
 import operator
@@ -79,7 +80,79 @@ def _purge_stale_state_entries(hass, entity_ids: list[str]) -> None:
             hass.states.async_remove(entity_id)
 
 
-async def async_setup_entry(hass, config_entry, async_add_devices):  # noqa: PLR0915
+def _async_migrate_registry_entry(hass, entity_id: str, new_unique_id: str) -> str:
+    """Prepare the entity registry for an entity with a stable unique_id.
+
+    Returns the entity_id to use, which is the entity_id of the existing
+    registry entry if there is one, so that entity_ids customized by the
+    user are kept.
+    """
+    entity_registry = er.async_get(hass)
+    deleted_key = (PLATFORM, const.DOMAIN, new_unique_id)
+
+    # Purge any deleted-entity tombstone for our unique_id.
+    # If we don't, async_get_or_create restores the old entity_id
+    # (e.g. area_2) from deleted_entities cache.
+    if deleted_key in entity_registry.deleted_entities:
+        _LOGGER.info("Purging deleted-entity tombstone for unique_id=%s", new_unique_id)
+        entity_registry.deleted_entities.pop(deleted_key)
+
+    current_entity_id = entity_registry.async_get_entity_id(
+        PLATFORM, const.DOMAIN, new_unique_id
+    )
+    if current_entity_id is None:
+        # Migrate an existing entity to the new stable unique_id if needed.
+        # The legacy unique_id is the entity_id the entity was created with,
+        # the user may have changed the entity_id since.
+        legacy_entity_id = entity_registry.async_get_entity_id(
+            PLATFORM, const.DOMAIN, entity_id
+        )
+        if legacy_entity_id is None:
+            # Fall back to the entity_id, but only take over our own entity.
+            registry_entry = entity_registry.async_get(entity_id)
+            if registry_entry and registry_entry.platform == const.DOMAIN:
+                legacy_entity_id = entity_id
+        if legacy_entity_id:
+            _LOGGER.info(
+                "Migrating %s unique_id from %s to %s",
+                legacy_entity_id,
+                entity_registry.async_get(legacy_entity_id).unique_id,
+                new_unique_id,
+            )
+            entity_registry.async_update_entity(
+                legacy_entity_id, new_unique_id=new_unique_id
+            )
+            current_entity_id = legacy_entity_id
+    elif re.fullmatch(rf"{re.escape(entity_id)}_\d+", current_entity_id):
+        # Fix an entry that owns our unique_id under a suffixed entity_id
+        # (e.g. area_2) caused by an earlier collision. Other entity_ids
+        # may have been chosen by the user and are kept.
+        try:
+            entity_registry.async_update_entity(
+                current_entity_id, new_entity_id=entity_id
+            )
+        except ValueError:
+            # The entity_id is taken (e.g. by another integration), keep
+            # the suffixed entity_id so that the area still gets a panel.
+            _LOGGER.warning(
+                "Cannot rename %s to %s (unique_id=%s), entity_id is already in use",
+                current_entity_id,
+                entity_id,
+                new_unique_id,
+            )
+        else:
+            _LOGGER.warning(
+                "Updated stale entity %s -> %s (unique_id=%s)",
+                current_entity_id,
+                entity_id,
+                new_unique_id,
+            )
+            current_entity_id = entity_id
+
+    return current_entity_id or entity_id
+
+
+async def async_setup_entry(hass, config_entry, async_add_devices):
     """Set up the Alarmo entities."""
 
     @callback
@@ -88,46 +161,7 @@ async def async_setup_entry(hass, config_entry, async_add_devices):  # noqa: PLR
         entity_id = f"{PLATFORM}.{slugify(config['name'])}"
         new_unique_id = f"{const.DOMAIN}_area_{config['area_id']}"
 
-        entity_registry = er.async_get(hass)
-        deleted_key = (PLATFORM, const.DOMAIN, new_unique_id)
-
-        # Purge any deleted-entity tombstone for our unique_id.
-        # If we don't, async_get_or_create restores the old entity_id
-        # (e.g. area_2) from deleted_entities cache.
-        if deleted_key in entity_registry.deleted_entities:
-            _LOGGER.info(
-                "Purging deleted-entity tombstone for unique_id=%s", new_unique_id
-            )
-            entity_registry.deleted_entities.pop(deleted_key)
-
-        # Fix any live entry that owns our unique_id under the wrong entity_id.
-        for ent in list(entity_registry.entities.values()):
-            if (
-                ent.entity_id != entity_id
-                and ent.unique_id == new_unique_id
-                and ent.domain == PLATFORM
-            ):
-                _LOGGER.warning(
-                    "Updating stale entity %s -> %s (unique_id=%s)",
-                    ent.entity_id,
-                    entity_id,
-                    new_unique_id,
-                )
-                entity_registry.async_update_entity(
-                    ent.entity_id, new_entity_id=entity_id
-                )
-                break
-
-        # Migrate existing entity to the new stable unique_id if needed.
-        registry_entry = entity_registry.async_get(entity_id)
-        if registry_entry and registry_entry.unique_id != new_unique_id:
-            _LOGGER.info(
-                "Migrating %s unique_id from %s to %s",
-                entity_id,
-                registry_entry.unique_id,
-                new_unique_id,
-            )
-            entity_registry.async_update_entity(entity_id, new_unique_id=new_unique_id)
+        entity_id = _async_migrate_registry_entry(hass, entity_id, new_unique_id)
 
         # Guard against duplicate registration (reloads/upgrade timing)
         if config["area_id"] in hass.data[const.DOMAIN]["areas"]:
@@ -160,46 +194,7 @@ async def async_setup_entry(hass, config_entry, async_add_devices):  # noqa: PLR
         entity_id = f"{PLATFORM}.{slugify(config['name'])}"
         new_unique_id = f"{const.DOMAIN}_master"
 
-        entity_registry = er.async_get(hass)
-        deleted_key = (PLATFORM, const.DOMAIN, new_unique_id)
-
-        # Purge any deleted-entity tombstone for our unique_id.
-        # If we don't, async_get_or_create restores master_alarm_2
-        # from deleted_entities cache instead of using master_alarm.
-        if deleted_key in entity_registry.deleted_entities:
-            _LOGGER.info(
-                "Purging deleted-entity tombstone for unique_id=%s", new_unique_id
-            )
-            entity_registry.deleted_entities.pop(deleted_key)
-
-        # Fix any live entry that owns our unique_id under the wrong entity_id.
-        for ent in list(entity_registry.entities.values()):
-            if (
-                ent.entity_id != entity_id
-                and ent.unique_id == new_unique_id
-                and ent.domain == PLATFORM
-            ):
-                _LOGGER.warning(
-                    "Updating stale entity %s -> %s (unique_id=%s)",
-                    ent.entity_id,
-                    entity_id,
-                    new_unique_id,
-                )
-                entity_registry.async_update_entity(
-                    ent.entity_id, new_entity_id=entity_id
-                )
-                break
-
-        # Migrate existing entity to the new stable unique_id if needed.
-        registry_entry = entity_registry.async_get(entity_id)
-        if registry_entry and registry_entry.unique_id != new_unique_id:
-            _LOGGER.info(
-                "Migrating master %s unique_id from %s to %s",
-                entity_id,
-                registry_entry.unique_id,
-                new_unique_id,
-            )
-            entity_registry.async_update_entity(entity_id, new_unique_id=new_unique_id)
+        entity_id = _async_migrate_registry_entry(hass, entity_id, new_unique_id)
 
         # Guard against duplicate master registration (e.g. multiple dispatches)
         if hass.data[const.DOMAIN]["master"] is not None:
