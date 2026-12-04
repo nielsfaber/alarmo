@@ -253,8 +253,8 @@
               "description": "使用特定于传感器的延迟覆盖进入延迟（如为布防模式配置的）。"
             },
             "delay_on": {
-              "heading": "Delay on",
-              "description": "Sensor must remain active for this duration before triggering. Resets if sensor deactivates."
+              "heading": "触发延时",
+              "description": "传感器必须持续触发达到设定时长才会引发警报。传感器恢复正常时重新计时。"
             },
             "allow_open": {
               "heading": "允许在警戒后打开",
