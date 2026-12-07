@@ -286,8 +286,12 @@ class SensorHandler:
             self._state_listener = None
 
         # once an area is disarmed, any pending group corroboration for its
-        # sensors is no longer relevant (the intrusion attempt is over)
-        if area_id and state == AlarmControlPanelState.DISARMED and self._group_events:
+        # sensors is no longer relevant (the intrusion attempt is over), and
+        # neither are trips from the exit delay once arming completes
+        clear_group_events = state == AlarmControlPanelState.DISARMED or (
+            old_state == AlarmControlPanelState.ARMING and state in const.ARM_MODES
+        )
+        if area_id and clear_group_events and self._group_events:
             area_sensors = {
                 entity
                 for entity, sensor_config in self._config.items()
