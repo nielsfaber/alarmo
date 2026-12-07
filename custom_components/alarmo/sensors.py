@@ -251,8 +251,7 @@ class SensorHandler:
             sensor_config["area"]
         )
         if not alarm_entity or alarm_entity.state == AlarmControlPanelState.DISARMED:
-            # only meaningful while the area is actually armed/arming/pending;
-            # trips recorded while arming are dropped once arming completes
+            # only meaningful while the area is actually armed/arming/pending
             return
 
         now = dt_util.now()
@@ -287,10 +286,8 @@ class SensorHandler:
             self._state_listener = None
 
         # once an area is disarmed, any pending group corroboration for its
-        # sensors is no longer relevant (the intrusion attempt is over).
-        # Likewise once arming completes: trips recorded during the exit
-        # delay (e.g. the occupant leaving) may abort arming, but must not
-        # corroborate a trip after the area is armed.
+        # sensors is no longer relevant (the intrusion attempt is over), and
+        # neither are trips from the exit delay once arming completes
         clear_group_events = state == AlarmControlPanelState.DISARMED or (
             old_state == AlarmControlPanelState.ARMING and state in const.ARM_MODES
         )
