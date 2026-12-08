@@ -132,6 +132,7 @@ ATTR_MASTER = "master"
 ATTR_TRIGGERS = "triggers"
 ATTR_ACTIONS = "actions"
 ATTR_EVENT = "event"
+ATTR_SENSORS = "sensors"
 ATTR_REQUIRE_CODE = "require_code"
 
 ATTR_NOTIFICATION = "notification"

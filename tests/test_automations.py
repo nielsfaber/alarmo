@@ -16,6 +16,7 @@ from custom_components.alarmo.automations import (
     AutomationHandler,
     validate_area,
     validate_modes,
+    validate_sensors,
     validate_trigger,
 )
 
@@ -80,6 +81,30 @@ def test_validate_trigger() -> None:
     )
     assert not validate_trigger(
         {const.ATTR_EVENT: "untriggered"}, "disarmed", from_state="arming"
+    )
+
+
+def test_validate_sensors() -> None:
+    """Validate sensor matching behavior."""
+    open_sensors = {"binary_sensor.front_door": STATE_OPEN}
+
+    # no sensor filter matches any event
+    assert validate_sensors({}, open_sensors)
+    assert validate_sensors({const.ATTR_SENSORS: []}, open_sensors)
+    assert validate_sensors({const.ATTR_SENSORS: []}, None)
+
+    assert validate_sensors(
+        {const.ATTR_SENSORS: ["binary_sensor.front_door"]}, open_sensors
+    )
+    assert validate_sensors(
+        {const.ATTR_SENSORS: ["binary_sensor.back_door", "binary_sensor.front_door"]},
+        open_sensors,
+    )
+    assert not validate_sensors(
+        {const.ATTR_SENSORS: ["binary_sensor.back_door"]}, open_sensors
+    )
+    assert not validate_sensors(
+        {const.ATTR_SENSORS: ["binary_sensor.front_door"]}, None
     )
 
 
@@ -287,9 +312,7 @@ async def test_notification_fires_once_per_event_with_master(
     await hass.async_block_till_done()
     assert len(calls) == 0, f"Expected 0 for area dispatch, got {len(calls)}"
 
-    async_dispatcher_send(
-        hass, "alarmo_state_updated", None, "disarmed", "armed_away"
-    )
+    async_dispatcher_send(hass, "alarmo_state_updated", None, "disarmed", "armed_away")
     await hass.async_block_till_done()
     assert len(calls) == 1, f"Expected 1 for master dispatch, got {len(calls)}"
     assert calls[0][0] == "notify_1"
@@ -369,3 +392,150 @@ async def test_notification_fires_per_area_without_master(
     )
     await hass.async_block_till_done()
     assert "notify_2" in calls
+
+
+def _sensor_action(automation_id: str, area: Any, sensors: list[str]) -> dict:
+    return {
+        "automation_id": automation_id,
+        const.ATTR_TYPE: "action",
+        "name": automation_id,
+        const.ATTR_TRIGGERS: [
+            {
+                const.ATTR_AREA: area,
+                const.ATTR_EVENT: "triggered",
+                const.ATTR_MODES: [],
+                const.ATTR_SENSORS: sensors,
+            }
+        ],
+        const.ATTR_ACTIONS: [],
+        const.ATTR_ENABLED: True,
+    }
+
+
+@pytest.mark.asyncio
+async def test_action_filtered_by_triggering_sensor(
+    hass: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only actions listing the sensor that tripped the area are executed."""
+    area_1_entity = SimpleNamespace(
+        entity_id="alarm_control_panel.area_1",
+        _arm_mode="armed_away",
+        state="triggered",
+        open_sensors={"binary_sensor.front_door": STATE_OPEN},
+    )
+
+    automations = {
+        "front": _sensor_action("front", "area_1", ["binary_sensor.front_door"]),
+        "back": _sensor_action("back", "area_1", ["binary_sensor.back_door"]),
+        "any": _sensor_action("any", "area_1", []),
+    }
+
+    store = _DummyStore(automations=automations)
+    hass.data[const.DOMAIN] = {
+        "coordinator": _DummyCoordinator(store),
+        "areas": {"area_1": area_1_entity},
+        "master": None,
+    }
+
+    handler = AutomationHandler(hass)
+
+    calls: list[str] = []
+
+    async def _mock_execute(auto_id: str, entity: Any) -> None:
+        calls.append(auto_id)
+
+    monkeypatch.setattr(handler, "async_execute_automation", _mock_execute)
+
+    async_dispatcher_send(
+        hass, "alarmo_state_updated", "area_1", "armed_away", "triggered"
+    )
+    await hass.async_block_till_done()
+    assert sorted(calls) == ["any", "front"]
+
+
+@pytest.mark.asyncio
+async def test_master_action_filtered_by_sensor_in_triggered_area(
+    hass: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Master actions match sensors of triggered areas, not of other areas."""
+    master_entity = SimpleNamespace(
+        entity_id="alarm_control_panel.master", _arm_mode="armed_away"
+    )
+    area_1_entity = SimpleNamespace(
+        entity_id="alarm_control_panel.area_1",
+        _arm_mode="armed_away",
+        state="triggered",
+        open_sensors={"binary_sensor.front_door": STATE_OPEN},
+    )
+    area_2_entity = SimpleNamespace(
+        entity_id="alarm_control_panel.area_2",
+        _arm_mode="armed_away",
+        state="armed_away",
+        open_sensors={"binary_sensor.garage_door": STATE_OPEN},
+    )
+
+    automations = {
+        "front": _sensor_action("front", None, ["binary_sensor.front_door"]),
+        "garage": _sensor_action("garage", None, ["binary_sensor.garage_door"]),
+    }
+
+    store = _DummyStore(automations=automations)
+    hass.data[const.DOMAIN] = {
+        "coordinator": _DummyCoordinator(store),
+        "areas": {"area_1": area_1_entity, "area_2": area_2_entity},
+        "master": master_entity,
+    }
+
+    handler = AutomationHandler(hass)
+
+    calls: list[str] = []
+
+    async def _mock_execute(auto_id: str, entity: Any) -> None:
+        calls.append(auto_id)
+
+    monkeypatch.setattr(handler, "async_execute_automation", _mock_execute)
+
+    async_dispatcher_send(hass, "alarmo_state_updated", None, "armed_away", "triggered")
+    await hass.async_block_till_done()
+    assert calls == ["front"]
+
+
+@pytest.mark.asyncio
+async def test_arm_failure_action_filtered_by_blocking_sensor(
+    hass: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Arm failure actions match the sensors that blocked arming."""
+    area_1_entity = SimpleNamespace(
+        entity_id="alarm_control_panel.area_1", _arm_mode="armed_away"
+    )
+
+    front = _sensor_action("front", "area_1", ["binary_sensor.front_door"])
+    front[const.ATTR_TRIGGERS][0][const.ATTR_EVENT] = "arm_failure"
+    back = _sensor_action("back", "area_1", ["binary_sensor.back_door"])
+    back[const.ATTR_TRIGGERS][0][const.ATTR_EVENT] = "arm_failure"
+
+    store = _DummyStore(automations={"front": front, "back": back})
+    hass.data[const.DOMAIN] = {
+        "coordinator": _DummyCoordinator(store),
+        "areas": {"area_1": area_1_entity},
+        "master": None,
+    }
+
+    handler = AutomationHandler(hass)
+
+    calls: list[str] = []
+
+    async def _mock_execute(auto_id: str, entity: Any) -> None:
+        calls.append(auto_id)
+
+    monkeypatch.setattr(handler, "async_execute_automation", _mock_execute)
+
+    async_dispatcher_send(
+        hass,
+        "alarmo_event",
+        const.EVENT_FAILED_TO_ARM,
+        "area_1",
+        {"open_sensors": {"binary_sensor.back_door": STATE_OPEN}},
+    )
+    await hass.async_block_till_done()
+    assert calls == ["back"]

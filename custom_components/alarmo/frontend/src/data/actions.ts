@@ -1,5 +1,5 @@
 import { localize } from '../../localize/localize';
-import { EArmModes, AlarmoArea, EAlarmEvent, Dictionary, AlarmoConfig, HomeAssistant } from '../types';
+import { EArmModes, AlarmoArea, EAlarmEvent, Dictionary, AlarmoConfig, AlarmoSensor, HomeAssistant } from '../types';
 import { EArmModeIcons } from '../const';
 
 import { Unique, isDefined, sortAlphabetically, computeDomain, computeEntity, domainIcon } from '../helpers';
@@ -212,6 +212,14 @@ export const getArmModeOptions = (area: string | number | undefined, areaConfig:
     return areaList(areaConfig[area]);
   }
 };
+
+// events for which the sensors that caused the event are known
+export const sensorFilterEvents = [EAlarmEvent.Triggered, EAlarmEvent.Pending, EAlarmEvent.ArmFailure];
+
+export const getSensorOptions = (area: string | number | undefined, sensors: Dictionary<AlarmoSensor>) =>
+  Object.values(sensors)
+    .filter(e => e.enabled && (!area || e.area == area))
+    .map(e => e.entity_id);
 
 export const computeEntityDisplay = (entity_id: string[], hass: HomeAssistant) => {
   const data = entity_id.map(e => {

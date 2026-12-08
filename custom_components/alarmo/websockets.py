@@ -317,6 +317,9 @@ class AlarmoAutomationView(HomeAssistantView):
                                     vol.Optional(const.ATTR_MODES): vol.All(
                                         cv.ensure_list, [vol.In(const.ARM_MODES)]
                                     ),
+                                    vol.Optional(const.ATTR_SENSORS): vol.All(
+                                        cv.ensure_list, [cv.entity_id]
+                                    ),
                                 }
                             ),
                             vol.Schema(

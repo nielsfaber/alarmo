@@ -136,6 +136,7 @@ export type AutomationTrigger = {
   event?: EAlarmEvent;
   area?: string | number;
   modes?: EArmModes[];
+  sensors?: string[];
 };
 
 export type AutomationAction = {
