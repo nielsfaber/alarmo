@@ -18,6 +18,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.template import Template, is_template_string
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.components.alarm_control_panel import AlarmControlPanelState
 from homeassistant.components.binary_sensor.device_condition import (
     ENTITY_CONDITIONS,
 )
@@ -60,6 +61,15 @@ def validate_modes(trigger, mode):
         return True
     else:
         return mode in trigger[const.ATTR_MODES]
+
+
+def validate_sensors(trigger, open_sensors):
+    """Validate that one of the trigger's sensors caused the event."""
+    if not trigger.get(const.ATTR_SENSORS):
+        return True
+    if not open_sensors:
+        return False
+    return any(entity_id in open_sensors for entity_id in trigger[const.ATTR_SENSORS])
 
 
 def validate_trigger(trigger, to_state, from_state=None):
@@ -128,6 +138,8 @@ class AutomationHandler:
                 #   they are handled separately
                 new_state = "armed"
 
+            open_sensors = self._get_open_sensors(area_id, alarm_entity)
+
             for automation_id, config in self._config.items():
                 if not config[const.ATTR_ENABLED]:
                     continue
@@ -136,6 +148,7 @@ class AutomationHandler:
                         validate_area(trigger, area_id, self.hass)
                         and validate_modes(trigger, alarm_entity._arm_mode)
                         and validate_trigger(trigger, new_state, old_state)
+                        and validate_sensors(trigger, open_sensors)
                     ):
                         await self.async_execute_automation(automation_id, alarm_entity)
 
@@ -167,12 +180,29 @@ class AutomationHandler:
                         validate_area(trigger, area_id, self.hass)
                         and validate_modes(trigger, alarm_entity._arm_mode)
                         and validate_trigger(trigger, EVENT_ARM_FAILURE)
+                        and validate_sensors(trigger, args.get("open_sensors"))
                     ):
                         await self.async_execute_automation(automation_id, alarm_entity)
 
         self._subscriptions.append(
             async_dispatcher_connect(self.hass, "alarmo_event", async_handle_event)
         )
+
+    def _get_open_sensors(self, area_id, alarm_entity) -> dict:
+        """Return the sensors that caused the current alarm state."""
+        if area_id:
+            return getattr(alarm_entity, "open_sensors", None) or {}
+
+        # the master entity does not track sensors itself,
+        #   collect them from the areas that are pending or triggered
+        open_sensors = {}
+        for area_entity in self.hass.data[const.DOMAIN]["areas"].values():
+            if getattr(area_entity, "state", None) in [
+                AlarmControlPanelState.PENDING,
+                AlarmControlPanelState.TRIGGERED,
+            ]:
+                open_sensors.update(getattr(area_entity, "open_sensors", None) or {})
+        return open_sensors
 
     def __del__(self):
         """Prepare for removal."""

@@ -9,11 +9,12 @@ import {
   Dictionary,
   AutomationAction,
   AlarmoConfig,
+  AlarmoSensor,
   HomeAssistant,
 } from '../../types';
 
 import { handleError, omit, showErrorDialog, isDefined, computeName, computeDomain, navigate, prettyPrint } from '../../helpers';
-import { saveAutomation, fetchAreas, fetchConfig, deleteAutomation } from '../../data/websockets';
+import { saveAutomation, fetchAreas, fetchConfig, fetchSensors, deleteAutomation } from '../../data/websockets';
 import { localize } from '../../../localize/localize';
 import {
   computeEventDisplay,
@@ -21,6 +22,8 @@ import {
   computeArmModeDisplay,
   getAreaOptions,
   getArmModeOptions,
+  getSensorOptions,
+  sensorFilterEvents,
   computeServiceDisplay,
   getNotifyServices,
   getWildcardOptions,
@@ -71,6 +74,9 @@ export class NotificationEditorCard extends LitElement {
   alarmoConfig?: AlarmoConfig;
 
   @property()
+  sensors?: Dictionary<AlarmoSensor>;
+
+  @property()
   viewMode = ViewMode.UI;
 
   @property()
@@ -81,6 +87,7 @@ export class NotificationEditorCard extends LitElement {
 
     this.areas = await fetchAreas(this.hass);
     this.alarmoConfig = await fetchConfig(this.hass);
+    this.sensors = await fetchSensors(this.hass);
 
     if (this.item) {
       let actions = [...this.item.actions];
@@ -104,7 +111,7 @@ export class NotificationEditorCard extends LitElement {
   }
 
   protected render(): TemplateResult {
-    if (!this.hass || !this.areas || !this.alarmoConfig) return html``;
+    if (!this.hass || !this.areas || !this.alarmoConfig || !this.sensors) return html``;
     return html`
       <div class="heading">
         <ha-icon-button .path=${mdiClose} @click=${this._cancelClick} class="icon"></ha-icon-button>
@@ -160,7 +167,7 @@ export class NotificationEditorCard extends LitElement {
               `
         : ''}
 
-          <alarmo-settings-row .narrow=${this.narrow} .large=${true} last>
+          <alarmo-settings-row .narrow=${this.narrow} .large=${true} ?last=${!this._showSensors()}>
             <span slot="heading">
               ${localize('panels.actions.cards.new_notification.fields.mode.heading', this.hass.language)}
             </span>
@@ -179,6 +186,29 @@ export class NotificationEditorCard extends LitElement {
               ?invalid=${this.errors.modes}
             ></alarmo-selector>
           </alarmo-settings-row>
+
+          ${this._showSensors()
+        ? html`
+                <alarmo-settings-row .narrow=${this.narrow} .large=${true} last>
+                  <span slot="heading">
+                    ${localize('panels.actions.cards.new_action.fields.sensors.heading', this.hass.language)}
+                  </span>
+                  <span slot="description">
+                    ${localize('panels.actions.cards.new_action.fields.sensors.description', this.hass.language)}
+                  </span>
+
+                  <alarmo-selector
+                    .hass=${this.hass}
+                    .items=${computeEntityDisplay(getSensorOptions(this.config.triggers[0].area, this.sensors), this.hass)}
+                    label=${localize('panels.actions.cards.new_action.fields.sensors.heading', this.hass.language)}
+                    .value=${this.config.triggers[0].sensors || []}
+                    @value-changed=${this._setSensors}
+                    ?invalid=${this.errors.sensors}
+                    showSearch
+                  ></alarmo-selector>
+                </alarmo-settings-row>
+              `
+        : ''}
         </div>
       </ha-card>
 
@@ -476,6 +506,8 @@ export class NotificationEditorCard extends LitElement {
     const value = (ev.target as HTMLInputElement).value;
     let triggerConfig = this.config.triggers;
     Object.assign(triggerConfig, { [0]: { ...triggerConfig[0], event: value } });
+    if (!sensorFilterEvents.includes(value as EAlarmEvent))
+      Object.assign(triggerConfig, { [0]: omit(triggerConfig[0], 'sensors') });
     this.config = { ...this.config, triggers: triggerConfig };
     if (Object.keys(this.errors).includes('event')) this._validateConfig();
   }
@@ -487,6 +519,13 @@ export class NotificationEditorCard extends LitElement {
     let triggerConfig = this.config.triggers;
     Object.assign(triggerConfig, { [0]: { ...triggerConfig[0], area: value } });
     const armModes = getArmModeOptions(value, this.areas!);
+
+    if (triggerConfig[0].sensors?.length && this.sensors) {
+      const sensorOptions = getSensorOptions(value, this.sensors);
+      Object.assign(triggerConfig, {
+        [0]: { ...triggerConfig[0], sensors: triggerConfig[0].sensors.filter(e => sensorOptions.includes(e)) },
+      });
+    }
 
     if (triggerConfig[0].modes?.length)
       this._setModes(
@@ -506,6 +545,20 @@ export class NotificationEditorCard extends LitElement {
     Object.assign(triggerConfig, { [0]: { ...triggerConfig[0], modes: value } });
     this.config = { ...this.config, triggers: triggerConfig };
     if (Object.keys(this.errors).includes('modes')) this._validateConfig();
+  }
+
+  private _setSensors(ev: CustomEvent) {
+    ev.stopPropagation();
+    const value = ev.detail.value as string[];
+    const triggerConfig = this.config.triggers;
+    Object.assign(triggerConfig, { [0]: { ...triggerConfig[0], sensors: value } });
+    this.config = { ...this.config, triggers: triggerConfig };
+    if (Object.keys(this.errors).includes('sensors')) this._validateConfig();
+  }
+
+  private _showSensors() {
+    const event = this.config.triggers[0].event;
+    return isDefined(event) && sensorFilterEvents.includes(event);
   }
 
   private _setService(ev: CustomEvent) {
@@ -610,6 +663,8 @@ export class NotificationEditorCard extends LitElement {
       this.errors = { ...this.errors, area: true };
     if (!(triggerConfig.modes || []).every(e => getArmModeOptions(triggerConfig.area, this.areas!).includes(e)))
       this.errors = { ...this.errors, modes: true };
+    if (!(triggerConfig.sensors || []).every(e => getSensorOptions(triggerConfig.area, this.sensors!).includes(e)))
+      this.errors = { ...this.errors, sensors: true };
 
     const actionConfig = data.actions[0];
 

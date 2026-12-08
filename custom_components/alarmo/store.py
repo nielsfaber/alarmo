@@ -133,6 +133,7 @@ class AlarmoTriggerEntry:
     event = attr.ib(type=str, default="")
     area = attr.ib(type=str, default=None)
     modes = attr.ib(type=list, default=[])
+    sensors = attr.ib(type=list, default=[])
 
 
 @attr.s(slots=True, frozen=True)
