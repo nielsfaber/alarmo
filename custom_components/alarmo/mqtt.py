@@ -9,6 +9,7 @@ from homeassistant.core import (
 )
 from homeassistant.util import slugify
 from homeassistant.components import mqtt
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.json import JSONEncoder
 from homeassistant.components.mqtt import (
     DOMAIN as ATTR_MQTT,
@@ -335,25 +336,29 @@ class MqttHandler:
             command,
         )
 
-        if command == command_payloads[const.COMMAND_DISARM]:
-            entity.alarm_disarm(code, skip_code=skip_code)
-        elif command == command_payloads[const.COMMAND_ARM_AWAY]:
-            await entity.async_alarm_arm_away(
-                code, skip_code, bypass_open_sensors, skip_delay
-            )
-        elif command == command_payloads[const.COMMAND_ARM_NIGHT]:
-            await entity.async_alarm_arm_night(
-                code, skip_code, bypass_open_sensors, skip_delay
-            )
-        elif command == command_payloads[const.COMMAND_ARM_HOME]:
-            await entity.async_alarm_arm_home(
-                code, skip_code, bypass_open_sensors, skip_delay
-            )
-        elif command == command_payloads[const.COMMAND_ARM_CUSTOM_BYPASS]:
-            await entity.async_alarm_arm_custom_bypass(
-                code, skip_code, bypass_open_sensors, skip_delay
-            )
-        elif command == command_payloads[const.COMMAND_ARM_VACATION]:
-            await entity.async_alarm_arm_vacation(
-                code, skip_code, bypass_open_sensors, skip_delay
-            )
+        try:
+            if command == command_payloads[const.COMMAND_DISARM]:
+                entity.alarm_disarm(code, skip_code=skip_code)
+            elif command == command_payloads[const.COMMAND_ARM_AWAY]:
+                await entity.async_alarm_arm_away(
+                    code, skip_code, bypass_open_sensors, skip_delay
+                )
+            elif command == command_payloads[const.COMMAND_ARM_NIGHT]:
+                await entity.async_alarm_arm_night(
+                    code, skip_code, bypass_open_sensors, skip_delay
+                )
+            elif command == command_payloads[const.COMMAND_ARM_HOME]:
+                await entity.async_alarm_arm_home(
+                    code, skip_code, bypass_open_sensors, skip_delay
+                )
+            elif command == command_payloads[const.COMMAND_ARM_CUSTOM_BYPASS]:
+                await entity.async_alarm_arm_custom_bypass(
+                    code, skip_code, bypass_open_sensors, skip_delay
+                )
+            elif command == command_payloads[const.COMMAND_ARM_VACATION]:
+                await entity.async_alarm_arm_vacation(
+                    code, skip_code, bypass_open_sensors, skip_delay
+                )
+        except HomeAssistantError as err:
+            # the entity refuses a command that doesn't fit its current state
+            _LOGGER.warning("Ignoring command %s: %s", command, err)
