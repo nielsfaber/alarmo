@@ -202,6 +202,10 @@ class SensorHandler:
 
     def __del__(self):
         """Prepare for removal."""
+        self.async_unload()
+
+    def async_unload(self):
+        """Disconnect all listeners (idempotent)."""
         if self._state_listener:
             self._state_listener()
             self._state_listener = None
@@ -247,9 +251,7 @@ class SensorHandler:
         sensor_config = self._config.get(entity)
         if not sensor_config:
             return
-        alarm_entity = self.hass.data[const.DOMAIN]["areas"].get(
-            sensor_config["area"]
-        )
+        alarm_entity = self.hass.data[const.DOMAIN]["areas"].get(sensor_config["area"])
         if not alarm_entity or alarm_entity.state == AlarmControlPanelState.DISARMED:
             # only meaningful while the area is actually armed/arming/pending
             return

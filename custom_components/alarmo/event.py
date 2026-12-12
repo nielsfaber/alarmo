@@ -22,7 +22,13 @@ class EventHandler:
 
     def __del__(self):
         """Class destructor."""
-        self._subscription()
+        self.async_unload()
+
+    def async_unload(self):
+        """Disconnect the dispatcher listener (idempotent)."""
+        if self._subscription:
+            self._subscription()
+            self._subscription = None
 
     @callback
     def async_handle_event(self, event: str, area_id: str, args: dict = {}):

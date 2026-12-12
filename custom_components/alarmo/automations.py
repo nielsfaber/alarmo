@@ -176,6 +176,10 @@ class AutomationHandler:
 
     def __del__(self):
         """Prepare for removal."""
+        self.async_unload()
+
+    def async_unload(self):
+        """Disconnect all listeners (idempotent)."""
         while len(self._subscriptions):
             self._subscriptions.pop()()
 

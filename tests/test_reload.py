@@ -1,0 +1,215 @@
+"""Reloading the Alarmo config entry must leave exactly one working Alarmo behind."""
+
+from typing import Any
+
+import pytest
+from homeassistant.helpers import entity_registry as er
+from homeassistant.components.alarm_control_panel import DATA_COMPONENT
+
+from tests.helpers import (
+    advance_time,
+    cleanup_timers,
+    assert_alarm_state,
+    setup_alarmo_entry,
+    patch_alarmo_integration_dependencies,
+)
+from tests.factories import AreaFactory
+from custom_components.alarmo import const
+
+ALARM_ENTITY = "alarm_control_panel.test_area_1"
+
+
+@pytest.fixture(autouse=True)
+def expected_lingering_timers():
+    """Fix expected lingering timers for tests."""
+    return True
+
+
+async def _reload(hass: Any, entry_id: str) -> None:
+    """Reload the Alarmo config entry and wait until it is set up again."""
+    assert await hass.config_entries.async_reload(entry_id)
+    await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
+async def test_armed_state_is_kept_across_reload(
+    hass: Any, enable_custom_integrations: Any
+):
+    """An armed area must still be armed after the config entry is reloaded.
+
+    Since Home Assistant 2026.11 restore-state is looked up by entity registry id,
+    so the registry entry has to survive the reload for the state to be restored.
+    Older Home Assistant versions look it up by entity_id, which is why the
+    registry id is asserted separately.
+    """
+    area = AreaFactory.create_area(
+        area_id="area_1", modes=["armed_away"], armed_away_exit_time=0
+    )
+    storage, entry = setup_alarmo_entry(
+        hass, areas=[area], sensors=[], entry_id="reload_keeps_state"
+    )
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        await hass.services.async_call(
+            "alarmo",
+            "arm",
+            {"entity_id": ALARM_ENTITY, "code": "1234"},
+            blocking=True,
+        )
+        await advance_time(hass, 1)
+        assert_alarm_state(hass, ALARM_ENTITY, "armed_away")
+        registry = er.async_get(hass)
+        registry_id = registry.async_get(ALARM_ENTITY).id
+
+        await _reload(hass, entry.entry_id)
+
+        assert registry.async_get(ALARM_ENTITY).id == registry_id
+        assert_alarm_state(hass, ALARM_ENTITY, "armed_away")
+        await cleanup_timers(hass)
+
+
+@pytest.mark.asyncio
+async def test_reload_does_not_duplicate_handlers(
+    hass: Any, enable_custom_integrations: Any
+):
+    """Each command must be handled once, no matter how often Alarmo was reloaded.
+
+    The handlers used to unsubscribe only in __del__, which never ran because the
+    dispatcher kept their callbacks alive, so every reload added another copy.
+    """
+    area = AreaFactory.create_area(area_id="area_1")
+    storage, entry = setup_alarmo_entry(
+        hass, areas=[area], sensors=[], entry_id="reload_no_duplicates"
+    )
+
+    events: list[Any] = []
+    hass.bus.async_listen("alarmo_failed_to_arm", events.append)
+
+    async def count_events_for_one_command() -> int:
+        """Disarm while disarmed: fires one event per live event handler."""
+        events.clear()
+        await hass.services.async_call(
+            "alarm_control_panel",
+            "alarm_disarm",
+            {"entity_id": ALARM_ENTITY, "code": "1234"},
+            blocking=True,
+        )
+        await hass.async_block_till_done()
+        return len(events)
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert await count_events_for_one_command() == 1
+
+        for _ in range(3):
+            await _reload(hass, entry.entry_id)
+            assert await count_events_for_one_command() == 1
+
+
+@pytest.mark.asyncio
+async def test_entity_survives_repeated_reloads(
+    hass: Any, enable_custom_integrations: Any
+):
+    """The area entity must exist, with the same registry entry, after every reload."""
+    area = AreaFactory.create_area(area_id="area_1")
+    storage, entry = setup_alarmo_entry(
+        hass, areas=[area], sensors=[], entry_id="reload_keeps_entity"
+    )
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        registry = er.async_get(hass)
+        registry_id = registry.async_get(ALARM_ENTITY).id
+
+        for _ in range(3):
+            await _reload(hass, entry.entry_id)
+
+            assert_alarm_state(hass, ALARM_ENTITY, "disarmed")
+            assert registry.async_get(ALARM_ENTITY).id == registry_id
+            # The entity must live on the platform Home Assistant currently tracks
+            # for this entry, otherwise the next unload cannot remove it.
+            alarm_entity = hass.data[const.DOMAIN]["areas"]["area_1"]
+            current_platform = hass.data[DATA_COMPONENT]._platforms[entry.entry_id]
+            assert alarm_entity.platform is current_platform
+            assert ALARM_ENTITY in current_platform.entities
+
+
+@pytest.mark.asyncio
+async def test_reload_while_arming_resumes_exit_delay(
+    hass: Any, enable_custom_integrations: Any
+):
+    """A reload during the exit delay must come back arming and then arm."""
+    area = AreaFactory.create_area(area_id="area_1", modes=["armed_away"])
+    storage, entry = setup_alarmo_entry(
+        hass, areas=[area], sensors=[], entry_id="reload_while_arming"
+    )
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        await hass.services.async_call(
+            "alarmo",
+            "arm",
+            {"entity_id": ALARM_ENTITY, "code": "1234"},
+            blocking=True,
+        )
+        await hass.async_block_till_done()
+        assert_alarm_state(hass, ALARM_ENTITY, "arming")
+
+        await _reload(hass, entry.entry_id)
+        assert_alarm_state(hass, ALARM_ENTITY, "arming")
+
+        await advance_time(hass, 11)
+        assert_alarm_state(hass, ALARM_ENTITY, "armed_away")
+        await cleanup_timers(hass)
+
+
+@pytest.mark.asyncio
+async def test_reload_with_master_and_two_areas(
+    hass: Any, enable_custom_integrations: Any
+):
+    """Both area entities and the master must survive repeated reloads."""
+    areas = [
+        AreaFactory.create_area(area_id="area_1", name="Test Area 1"),
+        AreaFactory.create_area(area_id="area_2", name="Test Area 2"),
+    ]
+    storage, entry = setup_alarmo_entry(
+        hass,
+        areas=areas,
+        sensors=[],
+        entry_id="reload_with_master",
+        master_enabled=True,
+    )
+    entities = [
+        "alarm_control_panel.test_area_1",
+        "alarm_control_panel.test_area_2",
+        "alarm_control_panel.master",
+    ]
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        registry = er.async_get(hass)
+        registry_ids = {e: registry.async_get(e).id for e in entities}
+
+        for _ in range(3):
+            await _reload(hass, entry.entry_id)
+
+            for entity_id in entities:
+                assert_alarm_state(hass, entity_id, "disarmed")
+                assert registry.async_get(entity_id).id == registry_ids[entity_id]
+            assert not [
+                e
+                for e in registry.entities
+                if e.startswith("alarm_control_panel.")
+                and e.endswith("_2")
+                and e not in entities
+            ]
