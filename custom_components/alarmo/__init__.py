@@ -108,6 +108,16 @@ async def async_unload_entry(hass, entry):
     if not unload_ok:
         return False
 
+    # Disconnect the platform's alarmo_register_entity/_master listeners. Core
+    # unloads forwarded platforms through the alarm_control_panel component, so
+    # this is the only place they can be released. Left connected, the previous
+    # load's listener adds the next entity to the old, already-reset platform,
+    # where the following reload can no longer remove it.
+    for unsub in (
+        hass.data[const.DOMAIN].get(const.PLATFORM_UNSUBS, {}).pop(entry.entry_id, [])
+    ):
+        unsub()
+
     async_unregister_panel(hass)
     coordinator = hass.data[const.DOMAIN]["coordinator"]
     await coordinator.async_unload()
@@ -548,17 +558,27 @@ class AlarmoCoordinator(DataUpdateCoordinator):
 
     async def async_unload(self):
         """Remove all alarmo objects."""
-        # remove alarm_control_panel entities
-        areas = list(self.hass.data[const.DOMAIN]["areas"].keys())
-        for area in areas:
-            await self.async_remove_entity(area)
-        if self.hass.data[const.DOMAIN]["master"]:
-            await self.async_remove_entity("master")
+        # Drop references to the alarm_control_panel entities only. The
+        # platform unload has already removed the entity objects; keep their
+        # entity registry entries so the restore-state data (indexed by
+        # registry id) is found again when the entities are re-added after a
+        # reload. Registry entries are removed only when an area is deleted.
+        self.hass.data[const.DOMAIN]["areas"].clear()
+        self.hass.data[const.DOMAIN]["master"] = None
 
-        del self.hass.data[const.DOMAIN]["sensor_handler"]
-        del self.hass.data[const.DOMAIN]["automation_handler"]
-        del self.hass.data[const.DOMAIN]["mqtt_handler"]
-        del self.hass.data[const.DOMAIN]["event_handler"]
+        # Disconnect the handlers explicitly. Their __del__ never runs: the
+        # dispatcher keeps their callbacks (and so the handlers) alive, so
+        # each reload left a working copy behind and every Alarmo action,
+        # event and MQTT message was then handled once more per reload.
+        for key in (
+            "sensor_handler",
+            "automation_handler",
+            "mqtt_handler",
+            "event_handler",
+        ):
+            handler = self.hass.data[const.DOMAIN].pop(key, None)
+            if handler is not None:
+                handler.async_unload()
 
         # remove subscriptions for coordinator
         while len(self._subscriptions):

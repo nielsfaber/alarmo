@@ -35,7 +35,6 @@ from homeassistant.components.alarm_control_panel import (
     DOMAIN as PLATFORM,
 )
 from homeassistant.components.alarm_control_panel import (
-    DATA_COMPONENT,
     ATTR_CODE_ARM_REQUIRED,
     AlarmControlPanelState,
     AlarmControlPanelEntity,
@@ -45,9 +44,6 @@ from homeassistant.components.alarm_control_panel import (
 from . import const
 
 _LOGGER = logging.getLogger(__name__)
-
-# Store per-config-entry unsubscribe callbacks for platform-level dispatcher listeners
-PLATFORM_UNSUBS = "platform_unsubs"
 
 
 async def async_setup(hass, config):
@@ -222,8 +218,10 @@ async def async_setup_entry(hass, config_entry, async_add_devices):  # noqa: PLR
     unsub_master = async_dispatcher_connect(
         hass, "alarmo_register_master", async_add_alarm_master
     )
-    # Track unsubs per config entry for proper cleanup on unload
-    hass.data.setdefault(const.DOMAIN, {}).setdefault(PLATFORM_UNSUBS, {})[
+    # Disconnected by async_unload_entry in __init__.py: core unloads this
+    # platform through the alarm_control_panel component, so a platform-level
+    # async_unload_entry here would never be called.
+    hass.data.setdefault(const.DOMAIN, {}).setdefault(const.PLATFORM_UNSUBS, {})[
         config_entry.entry_id
     ] = [unsub_area, unsub_master]
     async_dispatcher_send(hass, "alarmo_platform_loaded")
@@ -245,29 +243,6 @@ async def async_setup_entry(hass, config_entry, async_add_devices):  # noqa: PLR
         const.SERVICE_SKIP_DELAY_SCHEMA,
         "async_service_skip_delay_handler",
     )
-
-
-async def async_unload_entry(hass, config_entry):
-    """Unload the Alarmo alarm_control_panel platform for a config entry."""
-    # Cancel dispatcher subscriptions registered in async_setup_entry.
-    unsubs = (
-        hass.data.get(const.DOMAIN, {})
-        .get(PLATFORM_UNSUBS, {})
-        .pop(config_entry.entry_id, [])
-    )
-    for unsub in unsubs:
-        try:
-            unsub()
-        except Exception:  # defensive: ensure unload proceeds
-            _LOGGER.debug("Error while unsubscribing platform listener", exc_info=True)
-
-    # Delegate to HA's EntityComponent so entities added via async_add_devices
-    # are properly removed from the platform. Without this the entity objects
-    # linger across reloads and the next setup hits "unique ID already in use".
-    component = hass.data.get(DATA_COMPONENT)
-    if component:
-        await component.async_unload_entry(config_entry)
-    return True
 
 
 class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
@@ -1407,8 +1382,10 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
                 return
             self.async_update_state()
 
-        async_dispatcher_connect(
-            self.hass, "alarmo_state_updated", async_alarm_state_changed
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, "alarmo_state_updated", async_alarm_state_changed
+            )
         )
 
         @callback
@@ -1449,7 +1426,9 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
             if event == const.EVENT_READY_TO_ARM_MODES_CHANGED:
                 self.update_ready_to_arm_modes()
 
-        async_dispatcher_connect(self.hass, "alarmo_event", async_handle_event)
+        self.async_on_remove(
+            async_dispatcher_connect(self.hass, "alarmo_event", async_handle_event)
+        )
 
         state = await self.async_get_last_state()
         if state and state.state:

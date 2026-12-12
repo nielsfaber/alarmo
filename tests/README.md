@@ -166,6 +166,21 @@ OR to run a single test in a file:
 | `test_sensor_group_on_startup_below_threshold` | Sensor group on startup below threshold does not trigger alarm |
 | `test_sensor_closed_on_startup_no_trigger` | Closed sensor on startup does not trigger alarm |
 
+### **Integration Reload** (`test_reload.py`)
+
+| Test Function | Feature Tested |
+|---------------|----------------|
+| `test_armed_state_is_kept_across_reload` | Armed state and entity registry entry kept across a config entry reload |
+| `test_reload_does_not_duplicate_handlers` | Each command handled once after repeated reloads (no leaked handlers) |
+| `test_entity_survives_repeated_reloads` | Area entity present, with the same registry entry, after repeated reloads |
+| `test_reload_while_arming_resumes_exit_delay` | Reload during the exit delay comes back arming and then arms |
+| `test_reload_with_master_and_two_areas` | Both areas and the master keep their registry entries across repeated reloads |
+| `test_reload_does_not_leak_dispatcher_listeners` | No Alarmo dispatcher signal gains listeners across repeated reloads (areas, master, handlers) |
+| `test_reload_cancels_pending_sensor_timers` | A sensor timer started before a reload does not fire after it |
+| `test_unload_before_startup_does_not_revive_sensor_handler` | A sensor handler unloaded before HA finished starting does not set itself up afterwards |
+| `test_mqtt_subscription_finishing_after_unload_is_dropped` | A command-topic subscription completing after unload is undone |
+| `test_startup_evaluation_for_removed_area_is_ignored` | The startup sensor evaluation ignores an area that no longer exists |
+
 ### **Not Covered:**
 
 | Feature/Test | Notes |
