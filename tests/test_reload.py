@@ -1,10 +1,12 @@
 """Reloading the Alarmo config entry must leave exactly one working Alarmo behind."""
 
+import asyncio
 import datetime
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
+from homeassistant.core import CoreState
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import DATA_DISPATCHER
 from homeassistant.components.alarm_control_panel import DATA_COMPONENT
@@ -18,6 +20,7 @@ from tests.helpers import (
 )
 from tests.factories import AreaFactory
 from custom_components.alarmo import const
+from custom_components.alarmo.mqtt import ATTR_MQTT, CONF_COMMAND_TOPIC, MqttHandler
 
 ALARM_ENTITY = "alarm_control_panel.test_area_1"
 
@@ -284,3 +287,82 @@ async def test_reload_cancels_pending_sensor_timers(
 
         callback.assert_not_called()
         assert sensor_handler._arm_timers == {}
+
+
+@pytest.mark.asyncio
+async def test_unload_before_startup_does_not_revive_sensor_handler(
+    hass: Any, enable_custom_integrations: Any
+):
+    """A handler unloaded before HA finished starting must not set itself up later."""
+    area = AreaFactory.create_area(area_id="area_1")
+    storage, entry = setup_alarmo_entry(
+        hass, areas=[area], sensors=[], entry_id="unload_before_startup"
+    )
+    hass.set_state(CoreState.not_running)
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        sensor_handler = hass.data[const.DOMAIN]["sensor_handler"]
+
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+        # Finishing startup fires EVENT_HOMEASSISTANT_STARTED
+        await hass.async_start()
+        await hass.async_block_till_done()
+
+        assert sensor_handler._subscriptions == []
+        assert _alarmo_listener_counts(hass).get("alarmo_sensors_updated", 0) == 0
+
+
+@pytest.mark.asyncio
+async def test_mqtt_subscription_finishing_after_unload_is_dropped(hass: Any):
+    """A command-topic subscription that completes after unload must be undone."""
+    handler = object.__new__(MqttHandler)
+    handler.hass = hass
+    handler._subscribed_topics = []
+    handler._subscriptions = []
+    handler._unloaded = False
+    handler._config = {
+        ATTR_MQTT: {const.ATTR_ENABLED: True, CONF_COMMAND_TOPIC: "alarmo/command"}
+    }
+
+    release = asyncio.Event()
+    unsubscribe = MagicMock()
+
+    async def slow_subscribe(*_args: Any, **_kwargs: Any):
+        await release.wait()
+        return unsubscribe
+
+    with patch("custom_components.alarmo.mqtt.mqtt.async_subscribe", slow_subscribe):
+        task = hass.async_create_task(handler._async_subscribe_topics())
+        await asyncio.sleep(0)
+
+        handler.async_unload()
+        release.set()
+        await task
+
+    unsubscribe.assert_called_once()
+    assert handler._subscribed_topics == []
+
+
+@pytest.mark.asyncio
+async def test_startup_evaluation_for_removed_area_is_ignored(
+    hass: Any, enable_custom_integrations: Any
+):
+    """The startup evaluation must not fail once its area is gone (after unload)."""
+    area = AreaFactory.create_area(area_id="area_1")
+    storage, entry = setup_alarmo_entry(
+        hass, areas=[area], sensors=[], entry_id="startup_eval_removed_area"
+    )
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        sensor_handler = hass.data[const.DOMAIN]["sensor_handler"]
+
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+        await sensor_handler._async_evaluate_armed_state_on_startup("area_1")

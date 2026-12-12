@@ -177,6 +177,9 @@ OR to run a single test in a file:
 | `test_reload_with_master_and_two_areas` | Both areas and the master keep their registry entries across repeated reloads |
 | `test_reload_does_not_leak_dispatcher_listeners` | No Alarmo dispatcher signal gains listeners across repeated reloads (areas, master, handlers) |
 | `test_reload_cancels_pending_sensor_timers` | A sensor timer started before a reload does not fire after it |
+| `test_unload_before_startup_does_not_revive_sensor_handler` | A sensor handler unloaded before HA finished starting does not set itself up afterwards |
+| `test_mqtt_subscription_finishing_after_unload_is_dropped` | A command-topic subscription completing after unload is undone |
+| `test_startup_evaluation_for_removed_area_is_ignored` | The startup sensor evaluation ignores an area that no longer exists |
 
 ### **Not Covered:**
 
