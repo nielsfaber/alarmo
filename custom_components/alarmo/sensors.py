@@ -204,8 +204,11 @@ class SensorHandler:
         """Prepare for removal."""
         self.async_unload()
 
+    @callback
     def async_unload(self):
-        """Disconnect all listeners (idempotent)."""
+        """Disconnect all listeners and cancel pending timers (idempotent)."""
+        self._stop_entity_timer(self._arm_timers)
+        self._stop_entity_timer(self._delay_on_timers)
         if self._state_listener:
             self._state_listener()
             self._state_listener = None

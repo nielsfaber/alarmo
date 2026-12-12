@@ -1,9 +1,12 @@
 """Reloading the Alarmo config entry must leave exactly one working Alarmo behind."""
 
+import datetime
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import DATA_DISPATCHER
 from homeassistant.components.alarm_control_panel import DATA_COMPONENT
 
 from tests.helpers import (
@@ -213,3 +216,71 @@ async def test_reload_with_master_and_two_areas(
                 and e.endswith("_2")
                 and e not in entities
             ]
+
+
+def _alarmo_listener_counts(hass: Any) -> dict[str, int]:
+    """Count the dispatcher listeners per Alarmo signal."""
+    return {
+        str(signal): len(targets)
+        for signal, targets in hass.data.get(DATA_DISPATCHER, {}).items()
+        if str(signal).startswith("alarmo_")
+    }
+
+
+@pytest.mark.asyncio
+async def test_reload_does_not_leak_dispatcher_listeners(
+    hass: Any, enable_custom_integrations: Any
+):
+    """No Alarmo signal may gain listeners across reloads, master included."""
+    areas = [
+        AreaFactory.create_area(area_id="area_1", name="Test Area 1"),
+        AreaFactory.create_area(area_id="area_2", name="Test Area 2"),
+    ]
+    storage, entry = setup_alarmo_entry(
+        hass,
+        areas=areas,
+        sensors=[],
+        entry_id="reload_no_listener_leak",
+        master_enabled=True,
+    )
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert hass.states.get("alarm_control_panel.master") is not None
+        before = _alarmo_listener_counts(hass)
+
+        for _ in range(3):
+            await _reload(hass, entry.entry_id)
+
+        assert _alarmo_listener_counts(hass) == before
+
+
+@pytest.mark.asyncio
+async def test_reload_cancels_pending_sensor_timers(
+    hass: Any, enable_custom_integrations: Any
+):
+    """A sensor timer started before a reload must not fire after it."""
+    area = AreaFactory.create_area(area_id="area_1")
+    storage, entry = setup_alarmo_entry(
+        hass, areas=[area], sensors=[], entry_id="reload_cancels_timers"
+    )
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        sensor_handler = hass.data[const.DOMAIN]["sensor_handler"]
+        callback = MagicMock()
+        sensor_handler._start_entity_timer(
+            sensor_handler._arm_timers,
+            "binary_sensor.door",
+            datetime.timedelta(seconds=5),
+            callback,
+        )
+
+        await _reload(hass, entry.entry_id)
+        await advance_time(hass, 10)
+
+        callback.assert_not_called()
+        assert sensor_handler._arm_timers == {}

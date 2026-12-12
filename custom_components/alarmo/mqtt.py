@@ -203,6 +203,7 @@ class MqttHandler:
         """Prepare for removal."""
         self.async_unload()
 
+    @callback
     def async_unload(self):
         """Disconnect all listeners (idempotent)."""
         while len(self._subscribed_topics):

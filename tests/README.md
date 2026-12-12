@@ -175,6 +175,8 @@ OR to run a single test in a file:
 | `test_entity_survives_repeated_reloads` | Area entity present, with the same registry entry, after repeated reloads |
 | `test_reload_while_arming_resumes_exit_delay` | Reload during the exit delay comes back arming and then arms |
 | `test_reload_with_master_and_two_areas` | Both areas and the master keep their registry entries across repeated reloads |
+| `test_reload_does_not_leak_dispatcher_listeners` | No Alarmo dispatcher signal gains listeners across repeated reloads (areas, master, handlers) |
+| `test_reload_cancels_pending_sensor_timers` | A sensor timer started before a reload does not fire after it |
 
 ### **Not Covered:**
 

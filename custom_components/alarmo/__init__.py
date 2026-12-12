@@ -108,15 +108,13 @@ async def async_unload_entry(hass, entry):
     if not unload_ok:
         return False
 
-    # Disconnect the platform's "alarmo_register_entity"/"alarmo_register_master"
-    # listeners. Core unloads forwarded platforms through the
-    # alarm_control_panel component, so alarm_control_panel.async_unload_entry
-    # (which holds these unsubs) is never called. Left connected, the previous
+    # Disconnect the platform's alarmo_register_entity/_master listeners. Core
+    # unloads forwarded platforms through the alarm_control_panel component, so
+    # this is the only place they can be released. Left connected, the previous
     # load's listener adds the next entity to the old, already-reset platform,
-    # where the following reload can no longer remove it ("unique ID already
-    # in use" -> no alarm entity after the second reload).
+    # where the following reload can no longer remove it.
     for unsub in (
-        hass.data[const.DOMAIN].get("platform_unsubs", {}).pop(entry.entry_id, [])
+        hass.data[const.DOMAIN].get(const.PLATFORM_UNSUBS, {}).pop(entry.entry_id, [])
     ):
         unsub()
 

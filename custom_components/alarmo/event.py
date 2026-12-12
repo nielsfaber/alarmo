@@ -24,6 +24,7 @@ class EventHandler:
         """Class destructor."""
         self.async_unload()
 
+    @callback
     def async_unload(self):
         """Disconnect the dispatcher listener (idempotent)."""
         if self._subscription:
