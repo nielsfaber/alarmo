@@ -1710,6 +1710,14 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
             if item.state != self._revert_state:
                 item.async_trigger(entry_delay=entry_delay, open_sensors=open_sensors)
 
+    async def async_alarm_trigger(self, code=None) -> None:
+        """Send alarm trigger command to all areas."""
+        _LOGGER.debug("async_alarm_trigger")
+        # don't filter on _revert_state here: it is left over from the last
+        #   arm command and would skip areas in that state (e.g. disarmed)
+        for item in self.hass.data[const.DOMAIN]["areas"].values():
+            item.async_trigger(entry_delay=0)
+
     def update_ready_to_arm_modes(self):
         """Set arm modes which are ready for arming (no blocking sensors)."""
         modes_list = const.ARM_MODES
