@@ -502,3 +502,53 @@ async def test_alarm_master_disarm_auth_resolved_once(
         assert_alarm_state(hass, "alarm_control_panel.test_area_1_auth", "disarmed")
         assert_alarm_state(hass, "alarm_control_panel.test_area_2_auth", "disarmed")
         assert_alarm_state(hass, "alarm_control_panel.master", "disarmed")
+
+
+@pytest.mark.asyncio
+async def test_master_trigger_after_master_arm_and_disarm(
+    hass: Any, enable_custom_integrations: Any
+) -> None:
+    """alarm_trigger on the master triggers its areas after a master arm/disarm."""
+    areas = [
+        AreaFactory.create_area(
+            area_id=f"area_{i}",
+            name=f"Test Area {i}",
+            modes=["armed_away"],
+            armed_away_exit_time=0,
+        )
+        for i in (1, 2)
+    ]
+    storage, entry = setup_alarmo_entry(
+        hass,
+        areas=areas,
+        sensors=[],
+        entry_id="test_master_trigger",
+        master_enabled=True,
+    )
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        for service in ("alarm_arm_away", "alarm_disarm"):
+            await hass.services.async_call(
+                "alarm_control_panel",
+                service,
+                {"entity_id": "alarm_control_panel.master", "code": "1234"},
+                blocking=True,
+            )
+            await hass.async_block_till_done()
+        assert_alarm_state(hass, "alarm_control_panel.master", "disarmed")
+
+        await hass.services.async_call(
+            "alarm_control_panel",
+            "alarm_trigger",
+            {"entity_id": "alarm_control_panel.master"},
+            blocking=True,
+        )
+        await hass.async_block_till_done()
+
+        assert_alarm_state(hass, "alarm_control_panel.test_area_1", "triggered")
+        assert_alarm_state(hass, "alarm_control_panel.test_area_2", "triggered")
+        assert_alarm_state(hass, "alarm_control_panel.master", "triggered")
+        await cleanup_timers(hass)
