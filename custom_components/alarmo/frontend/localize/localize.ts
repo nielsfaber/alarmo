@@ -6,6 +6,7 @@ import * as de from './languages/de.json';
 import * as en from './languages/en.json';
 import * as es from './languages/es.json';
 import * as et from './languages/et.json';
+import * as eu from './languages/eu.json';
 import * as fr from './languages/fr.json';
 import * as hu from './languages/hu.json';
 import * as it from './languages/it.json';
@@ -32,6 +33,7 @@ var languages: any = {
   en: en,
   et: et,
   es: es,
+  eu: eu,
   fr: fr,
   hu: hu,
   it: it,

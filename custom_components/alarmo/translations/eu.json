@@ -1,0 +1,85 @@
+{
+  "services": {
+    "arm": {
+      "name": "Aktibatu",
+      "description": "Aktibatu Alarmo entitate bat ezarpen pertsonalizatuekin.",
+      "fields": {
+        "entity_id": {
+          "name": "Entitatearen IDa",
+          "description": "Aktibatu behar den alarma-entitatea."
+        },
+        "code": {
+          "name": "Kodea",
+          "description": "Aktibatzeko erabili beharreko kodea."
+        },
+        "mode": {
+          "name": "Modua",
+          "description": "Alarma aktibatzeko modua."
+        },
+        "skip_delay": {
+          "name": "Saltatu atzerapena",
+          "description": "Saltatu irteteko atzerapena."
+        },
+        "force": {
+          "name": "Behartu",
+          "description": "Saihestu automatikoki alarma aktibatzea eragozten duten sentsore guztiak."
+        }
+      }
+    },
+    "disarm": {
+      "name": "Desaktibatu",
+      "description": "Desaktibatu Alarmo entitate bat.",
+      "fields": {
+        "entity_id": {
+          "name": "Entitatearen IDa",
+          "description": "Desaktibatu behar den alarma-entitatea."
+        },
+        "code": {
+          "name": "Kodea",
+          "description": "Desaktibatzeko erabili beharreko kodea."
+        }
+      }
+    },
+    "skip_delay": {
+      "name": "Saltatu atzerapena",
+      "description": "Saltatu irteteko/sartzeko atzerapenaren gainerakoa eta joan zuzenean hurrengo egoerara. Alarma aktibatzen ari denean edo zain dagoenean soilik du eragina.",
+      "fields": {
+        "entity_id": {
+          "name": "Entitatearen IDa",
+          "description": "Atzerapena saltatu behar zaion alarma-entitatea."
+        }
+      }
+    },
+    "enable_user": {
+      "name": "Gaitu erabiltzailea",
+      "description": "Baimendu erabiltzaile batek Alarmo aktibatu/desaktibatu ahal izatea.",
+      "fields": {
+        "name": {
+          "name": "Izena",
+          "description": "Gaitu beharreko erabiltzailearen izena."
+        }
+      }
+    },
+    "disable_user": {
+      "name": "Desgaitu erabiltzailea",
+      "description": "Blokeatu erabiltzaile bat Alarmo aktibatu edo desaktibatu ez dezan.",
+      "fields": {
+        "name": {
+          "name": "Izena",
+          "description": "Desgaitu beharreko erabiltzailearen izena."
+        }
+      }
+    }
+  },
+  "selector": {
+    "arm_mode": {
+      "options": {
+        "away": "Aktibatuta (kanpoan)",
+        "night": "Aktibatuta (gauean)",
+        "home": "Aktibatuta (etxean)",
+        "vacation": "Aktibatuta (oporretan)",
+        "custom": "Aktibatuta (saihespen pertsonalizatua)"
+      }
+    }
+  }
+}
