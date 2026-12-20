@@ -1,0 +1,579 @@
+{
+  "common": {
+    "modes_short": {
+      "armed_away": "Kanpoan",
+      "armed_home": "Etxean",
+      "armed_night": "Gauean",
+      "armed_custom_bypass": "Pertsonalizatua",
+      "armed_vacation": "Oporretan"
+    },
+    "enabled": "Gaituta",
+    "disabled": "Desgaituta"
+  },
+  "components": {
+    "time_picker": {
+      "seconds": "segundo",
+      "minutes": "minutu"
+    },
+    "editor": {
+      "ui_mode": "Erabiltzaile-interfazera",
+      "yaml_mode": "YAML modura",
+      "edit_in_yaml": "Editatu YAMLn"
+    },
+    "table": {
+      "filter": {
+        "label": "Iragazi elementuak",
+        "item": "Iragazi honen arabera: {name}",
+        "hidden_items": "{number} {number, plural,\n  one {elementu ezkutatuta dago}\n  other {elementu ezkutatuta daude}\n}"
+      }
+    }
+  },
+  "title": "Alarma-panela",
+  "panels": {
+    "general": {
+      "title": "Orokorra",
+      "cards": {
+        "general": {
+          "description": "Panel honek alarmaren ezarpen orokor batzuk definitzen ditu.",
+          "fields": {
+            "disarm_after_trigger": {
+              "heading": "Desaktibatu abiarazi ondoren",
+              "description": "Desaktibatu alarma automatikoki, aktibatuta egotera itzuli beharrean."
+            },
+            "ignore_blocking_sensors_after_trigger": {
+              "heading": "Ez hartu kontuan blokeatzen duten sentsoreak alarma berriro aktibatzean",
+              "description": "Itzuli alarma aktibatuta dagoen egoerara, oraindik aktibo egon daitezkeen sentsoreak egiaztatu gabe."
+            },
+            "enable_mqtt": {
+              "heading": "Gaitu MQTT",
+              "description": "Baimendu alarma-panela MQTT bidez kontrolatzea."
+            },
+            "enable_master": {
+              "heading": "Gaitu alarma nagusia",
+              "description": "Eremu guztiak aldi berean kontrolatzeko entitate bat sortzen du."
+            }
+          },
+          "actions": {
+            "setup_mqtt": "MQTT konfigurazioa",
+            "setup_master": "Nagusiaren konfigurazioa"
+          }
+        },
+        "modes": {
+          "title": "Moduak",
+          "description": "Panel hau alarmaren aktibatze-moduak konfiguratzeko erabil daiteke.",
+          "modes": {
+            "armed_away": "Kanpoan aktibatzeko modua pertsona guztiak etxetik irten direnean erabiliko da. Etxera sartzeko aukera ematen duten ate eta leiho guztiak zainduko dira, baita etxe barruko mugimendu-sentsoreak ere.",
+            "armed_home": "Etxean aktibatzeko modua (etxean egoteko aktibazioa ere deitua) etxean jendea dagoela alarma aktibatzean erabiliko da. Etxera sartzeko aukera ematen duten ate eta leiho guztiak zainduko dira, baina ez etxe barruko mugimendu-sentsoreak.",
+            "armed_night": "Gauean aktibatzeko modua lotara joan aurretik alarma aktibatzean erabiliko da. Etxera sartzeko aukera ematen duten ate eta leiho guztiak zainduko dira, baita etxeko mugimendu-sentsore hautatuak ere (beheko solairukoak).",
+            "armed_vacation": "Oporretan aktibatzeko modua kanpoan aktibatzeko moduaren luzapen gisa erabil daiteke, etxetik kanpo denbora luzeagoa igarotzeko. Atzerapen-denborak eta alarma abiaraztean ematen diren erantzunak (nahi bezala) egokitu daitezke etxetik urrun egoteko.",
+            "armed_custom_bypass": "Zure segurtasun-perimetroa definitzeko modu gehigarri bat."
+          },
+          "number_sensors_active": "{number} {number, plural,\n  one {sentsore aktibo}\n  other {sentsore aktibo}\n}",
+          "fields": {
+            "status": {
+              "heading": "Egoera",
+              "description": "Alarma modu honetan aktiba daitekeen ala ez kontrolatzen du."
+            },
+            "exit_delay": {
+              "heading": "Irteteko atzerapena",
+              "description": "Alarma aktibatzean, denbora-tarte horretan sentsoreek ez dute oraindik alarma abiaraziko."
+            },
+            "entry_delay": {
+              "heading": "Sartzeko atzerapena",
+              "description": "Sentsoreetako bat aktibatzen denetik alarma abiarazi arteko atzerapen-denbora."
+            },
+            "trigger_time": {
+              "heading": "Abiarazte-denbora",
+              "description": "Alarma abiarazi ondoren egoera horretan egongo den denbora."
+            }
+          }
+        },
+        "mqtt": {
+          "title": "MQTT konfigurazioa",
+          "description": "Panel hau MQTT interfazea konfiguratzeko erabil daiteke.",
+          "fields": {
+            "state_topic": {
+              "heading": "Egoeraren gaia",
+              "description": "Egoera-eguneratzeak argitaratzen diren gaia"
+            },
+            "event_topic": {
+              "heading": "Gertaeren gaia",
+              "description": "Alarma-gertaerak argitaratzen diren gaia"
+            },
+            "command_topic": {
+              "heading": "Aginduen gaia",
+              "description": "Alarmo-k aktibatze/desaktibatze aginduak jasotzeko entzuten duen gaia."
+            },
+            "require_code": {
+              "heading": "Eskatu kodea",
+              "description": "Eskatu kodea aginduarekin batera bidaltzea."
+            },
+            "state_payload": {
+              "heading": "Konfiguratu karga erabilgarria egoera bakoitzeko",
+              "item": "Definitu karga erabilgarri bat ''{state}'' egoerarako"
+            },
+            "command_payload": {
+              "heading": "Konfiguratu karga erabilgarria agindu bakoitzeko",
+              "item": "Definitu karga erabilgarri bat ''{command}'' agindurako"
+            }
+          }
+        },
+        "areas": {
+          "title": "Eremuak",
+          "description": "Eremuak zure alarma-sistema hainbat zatitan banatzeko erabil daitezke.",
+          "no_items": "Oraindik ez dago eremurik definituta.",
+          "table": {
+            "remarks": "Oharrak",
+            "summary": "Eremu honek {summary_sensors} eta {summary_automations} ditu.",
+            "summary_sensors": "{number} {number, plural,\n  one {sentsore}\n  other {sentsore}\n}",
+            "summary_automations": "{number} {number, plural,\n  one {automatizazio}\n  other {automatizazio}\n}"
+          },
+          "actions": {
+            "add": "Gehitu"
+          }
+        }
+      },
+      "dialogs": {
+        "create_area": {
+          "title": "Eremu berria",
+          "fields": {
+            "copy_from": "Kopiatu ezarpenak hemendik"
+          }
+        },
+        "edit_area": {
+          "title": "''{area}'' eremua editatzen",
+          "name_warning": "Oharra: izena aldatzeak entitatearen IDa aldatuko du"
+        },
+        "remove_area": {
+          "title": "Eremua kendu?",
+          "description": "Ziur eremu hau kendu nahi duzula? Eremu honek {sensors} sentsore eta {automations} automatizazio ditu, eta horiek ere kendu egingo dira."
+        },
+        "edit_master": {
+          "title": "Nagusiaren konfigurazioa"
+        },
+        "disable_master": {
+          "title": "Nagusia desgaitu?",
+          "description": "Ziur alarma nagusia kendu nahi duzula? Eremu honek {automations} automatizazio ditu, eta ekintza honekin kendu egingo dira."
+        }
+      }
+    },
+    "sensors": {
+      "title": "Sentsoreak",
+      "cards": {
+        "sensors": {
+          "description": "Une honetan konfiguratutako sentsoreak. Egin klik elementu batean aldaketak egiteko.",
+          "table": {
+            "no_items": "Ez dago hemen bistaratzeko sentsorerik.",
+            "no_area_warning": "Sentsorea ez dago inolako eremuri esleituta.",
+            "arm_modes": "Aktibatze-moduak",
+            "always_on": "(Beti)"
+          }
+        },
+        "add_sensors": {
+          "title": "Gehitu sentsoreak",
+          "description": "Gehitu sentsore gehiago. Ziurtatu sentsoreek izen egokia dutela, identifikatu ahal izateko.",
+          "no_items": "Ez dago alarmarako konfigura daitekeen HA entitate erabilgarririk. Ziurtatu binary_sensor motako entitateak sartzen dituzula.",
+          "table": {
+            "type": "Detektatutako mota"
+          },
+          "actions": {
+            "add_to_alarm": "Gehitu alarmari",
+            "filter_supported": "Ezkutatu mota ezezaguneko elementuak"
+          }
+        },
+        "editor": {
+          "title": "Editatu sentsorea",
+          "description": "''{entity}'' sentsorearen ezarpenak konfiguratzen.",
+          "fields": {
+            "entity": {
+              "heading": "Entitatea",
+              "description": "Sentsore honi lotutako entitatea"
+            },
+            "area": {
+              "heading": "Eremua",
+              "description": "Hautatu sentsore hau duen eremua."
+            },
+            "group": {
+              "heading": "Taldea",
+              "description": "Taldekatu beste sentsore batzuekin, abiarazte konbinatua lortzeko."
+            },
+            "device_type": {
+              "heading": "Gailu mota",
+              "description": "Aukeratu gailu mota bat ezarpen egokiak automatikoki aplikatzeko.",
+              "choose": {
+                "door": {
+                  "name": "Atea",
+                  "description": "Ate bat, langa bat edo etxera sartzeko edo etxetik irteteko erabiltzen den beste sarrera bat."
+                },
+                "window": {
+                  "name": "Leihoa",
+                  "description": "Leiho bat, edo etxera sartzeko erabiltzen ez den ate bat, balkoikoa adibidez."
+                },
+                "motion": {
+                  "name": "Mugimendua",
+                  "description": "Presentzia-sentsorea edo aktibazioen artean atzerapena duen antzeko gailua."
+                },
+                "tamper": {
+                  "name": "Manipulazioa",
+                  "description": "Sentsorearen estalkia kentzea detektatzen duen gailua, beira-hausturaren sentsorea, etab."
+                },
+                "environmental": {
+                  "name": "Ingurumenekoa",
+                  "description": "Ke/gas sentsorea, ihes-detektagailua, etab. (lapurreten aurkako babesarekin zerikusirik ez duena)."
+                },
+                "other": {
+                  "name": "Generikoa"
+                }
+              }
+            },
+            "always_on": {
+              "heading": "Beti aktibo",
+              "description": "Sentsoreak beti abiarazi behar du alarma."
+            },
+            "modes": {
+              "heading": "Gaitutako moduak",
+              "description": "Sentsore hau aktibo dagoen alarma-moduak."
+            },
+            "arm_on_close": {
+              "heading": "Aktibatu itxi ondoren",
+              "description": "Sentsore hau desaktibatu ondoren, irteteko atzerapenaren gainerakoa automatikoki saltatuko da."
+            },
+            "use_exit_delay": {
+              "heading": "Erabili irteteko atzerapena",
+              "description": "Sentsorea aktibo egon daiteke irteteko atzerapena hastean."
+            },
+            "use_entry_delay": {
+              "heading": "Erabili sartzeko atzerapena",
+              "description": "Sentsorea aktibatzean, alarma sartzeko atzerapenaren ondoren abiarazten da, ez zuzenean."
+            },
+            "entry_delay": {
+              "heading": "Sartzeko atzerapena",
+              "description": "Ordeztu sartzeko atzerapena (aktibatze-modurako konfiguratutakoa) sentsore honentzako berariazko atzerapen batekin."
+            },
+            "delay_on": {
+              "heading": "Aktibazio-atzerapena",
+              "description": "Sentsoreak denbora horretan aktibo egon behar du alarma abiarazi aurretik. Sentsorea desaktibatzen bada, atzerapena berrezarri egiten da."
+            },
+            "allow_open": {
+              "heading": "Baimendu hasieran irekita egotea",
+              "description": "Alarma aktibatzean sentsorea irekita egotea ez da kontuan hartzen (sentsorearen ondorengo aktibazioak alarma abiaraziko du)."
+            },
+            "auto_bypass": {
+              "heading": "Saihestu automatikoki",
+              "description": "Baztertu sentsore hau alarmatik alarma aktibatzean irekita badago.",
+              "modes": "Sentsorea saihes daitekeen moduak"
+            },
+            "trigger_unavailable": {
+              "heading": "Abiarazi erabilgarri ez dagoenean",
+              "description": "Sentsorearen egoera 'unavailable' bihurtzen denean, sentsorea aktibatu egingo da."
+            }
+          },
+          "actions": {
+            "toggle_advanced": "Ezarpen aurreratuak",
+            "remove": "Kendu",
+            "setup_groups": "Konfiguratu taldeak"
+          },
+          "errors": {
+            "description": "Zuzendu errore hauek:",
+            "no_area": "Ez da eremurik hautatu",
+            "no_modes": "Ez da hautatu sentsoreak aktibo egon behar duen modurik",
+            "no_auto_bypass_modes": "Ez da hautatu sentsorea automatikoki saihes daitekeen modurik"
+          }
+        }
+      },
+      "dialogs": {
+        "manage_groups": {
+          "title": "Kudeatu sentsore-taldeak",
+          "description": "Sentsore-talde batean, hainbat sentsore aktibatu behar dira denbora-tarte batean alarma abiarazi aurretik.",
+          "no_items": "Oraindik ez dago talderik",
+          "actions": {
+            "new_group": "Talde berria"
+          }
+        },
+        "create_group": {
+          "title": "Sentsore-talde berria",
+          "fields": {
+            "name": {
+              "heading": "Izena",
+              "description": "Sentsore-taldearen izena"
+            },
+            "timeout": {
+              "heading": "Denbora-muga",
+              "description": "Sentsoreen ondoz ondoko aktibazioek alarma abiarazten duten denbora-tartea."
+            },
+            "event_count": {
+              "heading": "Kopurua",
+              "description": "Alarma abiarazteko aktibatu behar diren sentsore desberdinen kopurua."
+            },
+            "sensors": {
+              "heading": "Sentsoreak",
+              "description": "Hautatu talde honetan dauden sentsoreak."
+            }
+          },
+          "errors": {
+            "invalid_name": "Izen baliogabea eman da.",
+            "insufficient_sensors": "Gutxienez 2 sentsore hautatu behar dira."
+          }
+        },
+        "edit_group": {
+          "title": "Editatu ''{name}'' sentsore-taldea"
+        }
+      }
+    },
+    "codes": {
+      "title": "Kodeak",
+      "cards": {
+        "codes": {
+          "description": "Aldatu kodearen ezarpenak.",
+          "fields": {
+            "code_arm_required": {
+              "heading": "Eskatu kodea aktibatzeko",
+              "description": "Kode baliozko bat eman behar da alarma aktibatzeko."
+            },
+            "code_disarm_required": {
+              "heading": "Eskatu kodea desaktibatzeko",
+              "description": "Kode baliozko bat eman behar da alarma desaktibatzeko."
+            },
+            "code_mode_change_required": {
+              "heading": "Eskatu kodea modua aldatzeko",
+              "description": "Kode baliozko bat eman behar da aktibo dagoen aktibatze-modua aldatzeko."
+            },
+            "code_format": {
+              "heading": "Kodearen formatua",
+              "description": "Lovelace-ko alarma-txartelaren sarrera-mota ezartzen du.",
+              "code_format_number": "PIN kodea",
+              "code_format_text": "Pasahitza"
+            }
+          }
+        },
+        "user_management": {
+          "title": "Erabiltzaileen kudeaketa",
+          "description": "Erabiltzaile bakoitzak bere kodea du alarma aktibatzeko/desaktibatzeko.",
+          "no_items": "Oraindik ez dago erabiltzailerik",
+          "actions": {
+            "new_user": "Erabiltzaile berria"
+          }
+        },
+        "new_user": {
+          "title": "Sortu erabiltzaile berria",
+          "description": "Erabiltzaileak sor daitezke alarma erabiltzeko sarbidea emateko.",
+          "fields": {
+            "name": {
+              "heading": "Izena",
+              "description": "Erabiltzailearen izena."
+            },
+            "code": {
+              "heading": "Kodea",
+              "description": "Erabiltzaile honen kodea."
+            },
+            "confirm_code": {
+              "heading": "Berretsi kodea",
+              "description": "Errepikatu kodea."
+            },
+            "can_arm": {
+              "heading": "Baimendu kodea aktibatzeko",
+              "description": "Kode hau sartzean, alarma aktibatu egiten da"
+            },
+            "can_disarm": {
+              "heading": "Baimendu kodea desaktibatzeko",
+              "description": "Kode hau sartzean, alarma desaktibatu egiten da"
+            },
+            "is_override_code": {
+              "heading": "Behartze-kodea da",
+              "description": "Kode hau sartzean, alarma behartuta aktibatuko da"
+            },
+            "area_limit": {
+              "heading": "Eremu mugatuak",
+              "description": "Mugatu erabiltzailearen kontrola hautatutako eremuetara soilik"
+            }
+          },
+          "errors": {
+            "no_name": "Ez da izenik eman.",
+            "no_code": "Kodeak gutxienez 4 karaktere/zenbaki izan behar ditu.",
+            "code_mismatch": "Kodeak ez datoz bat."
+          }
+        },
+        "edit_user": {
+          "title": "Editatu erabiltzailea",
+          "description": "Aldatu ''{name}'' erabiltzailearen konfigurazioa.",
+          "fields": {
+            "old_code": {
+              "heading": "Uneko kodea",
+              "description": "Uneko kodea; utzi hutsik aldatu gabe uzteko."
+            }
+          }
+        }
+      }
+    },
+    "actions": {
+      "title": "Ekintzak",
+      "cards": {
+        "notifications": {
+          "title": "Jakinarazpenak",
+          "description": "Panel honen bidez, alarma-gertaera jakin bat gertatzen denean bidaliko diren jakinarazpenak kudea ditzakezu.",
+          "table": {
+            "no_items": "Oraindik ez da jakinarazpenik sortu.",
+            "no_area_warning": "Ekintza ez dago inolako eremuri esleituta."
+          },
+          "actions": {
+            "new_notification": "Jakinarazpen berria"
+          }
+        },
+        "actions": {
+          "description": "Panel hau alarmaren egoera aldatzen denean gailu bat piztu edo itzaltzeko erabil daiteke.",
+          "table": {
+            "no_items": "Oraindik ez da ekintzarik sortu."
+          },
+          "actions": {
+            "new_action": "Ekintza berria"
+          }
+        },
+        "new_notification": {
+          "title": "Konfiguratu jakinarazpena",
+          "description": "Jaso jakinarazpen bat alarma aktibatzean/desaktibatzean, abiaraztean, etab.",
+          "trigger": "Baldintza",
+          "action": "Ataza",
+          "options": "Aukerak",
+          "fields": {
+            "event": {
+              "heading": "Gertaera",
+              "description": "Noiz bidali behar den jakinarazpena",
+              "choose": {
+                "armed": {
+                  "name": "Alarma aktibatuta dago",
+                  "description": "Alarma behar bezala aktibatu da"
+                },
+                "disarmed": {
+                  "name": "Alarma desaktibatuta dago",
+                  "description": "Alarma desaktibatu da"
+                },
+                "triggered": {
+                  "name": "Alarma abiarazi da",
+                  "description": "Alarma abiarazita dago"
+                },
+                "untriggered": {
+                  "name": "Alarma jada ez dago abiarazita",
+                  "description": "Alarmaren abiarazte-egoera amaitu da"
+                },
+                "arm_failure": {
+                  "name": "Ezin izan da aktibatu",
+                  "description": "Alarma aktibatzeak huts egin du, sentsore bat edo gehiago irekita daudelako"
+                },
+                "arming": {
+                  "name": "Irteteko atzerapena hasi da",
+                  "description": "Irteteko atzerapena hasi da; etxetik irteteko prest."
+                },
+                "pending": {
+                  "name": "Sartzeko atzerapena hasi da",
+                  "description": "Sartzeko atzerapena hasi da; alarma laster abiaraziko da."
+                }
+              }
+            },
+            "mode": {
+              "heading": "Modua",
+              "description": "Mugatu ekintza aktibatze-modu zehatzetara (aukerakoa)"
+            },
+            "title": {
+              "heading": "Izenburua",
+              "description": "Jakinarazpen-mezuaren izenburua"
+            },
+            "message": {
+              "heading": "Mezua",
+              "description": "Jakinarazpen-mezuaren edukia",
+              "insert_wildcard": "Txertatu komodina",
+              "placeholders": {
+                "armed": "Alarmaren modua: {{arm_mode}}",
+                "disarmed": "Alarma DESAKTIBATUTA dago orain",
+                "triggered": "Alarma abiarazi da! Kausa: {{open_sensors}}.",
+                "untriggered": "Alarma jada ez dago abiarazita.",
+                "arm_failure": "Ezin izan da alarma aktibatu une honetan. Arrazoia: {{open_sensors}}.",
+                "arming": "Alarma laster aktibatuko da; irten etxetik.",
+                "pending": "Alarma abiarazteko zorian dago; desaktibatu azkar!"
+              }
+            },
+            "open_sensors_format": {
+              "heading": "open_sensors komodinaren formatua",
+              "description": "Aukeratu sentsoreen zein informazio txertatzen den mezuan",
+              "options": {
+                "default": "Izenak eta egoerak",
+                "short": "Izenak soilik"
+              }
+            },
+            "arm_mode_format": {
+              "heading": "arm_mode komodinaren itzulpena",
+              "description": "Aukeratu aktibatze-modua mezuan zein hizkuntzatan txertatuko den"
+            },
+            "target": {
+              "heading": "Helburua",
+              "description": "Jakinarazpena zein gailutara bidali"
+            },
+            "media_player_entity": {
+              "heading": "Multimedia-erreproduzigailuaren entitatea",
+              "description": "Mezua erreproduzitzeko multimedia-erreproduzigailua"
+            },
+            "name": {
+              "heading": "Izena",
+              "description": "Jakinarazpen honen deskribapena",
+              "placeholders": {
+                "armed": "Jakinarazi alarma aktibatzean: {target}",
+                "disarmed": "Jakinarazi alarma desaktibatzean: {target}",
+                "triggered": "Jakinarazi abiaraztean: {target}",
+                "untriggered": "Jakinarazi abiaraztea amaitzean: {target}",
+                "arm_failure": "Jakinarazi huts egitean: {target}",
+                "arming": "Jakinarazi irtetean: {target}",
+                "pending": "Jakinarazi iristean: {target}"
+              }
+            },
+            "delete": {
+              "heading": "Ezabatu automatizazioa",
+              "description": "Kendu automatizazio hau betiko"
+            }
+          },
+          "actions": {
+            "test": "Probatu"
+          }
+        },
+        "new_action": {
+          "title": "Konfiguratu ekintza",
+          "description": "Piztu edo itzali argiak edo gailuak (sirenak, adibidez) alarma aktibatzean/desaktibatzean, abiaraztean, etab.",
+          "fields": {
+            "event": {
+              "heading": "Gertaera",
+              "description": "Noiz exekutatu behar den ekintza"
+            },
+            "area": {
+              "heading": "Eremua",
+              "description": "Gertaera aplikatzen zaion alarma-eremua."
+            },
+            "mode": {
+              "heading": "Modua",
+              "description": "Mugatu ekintza aktibatze-modu zehatzetara (aukerakoa)"
+            },
+            "entity": {
+              "heading": "Entitatea",
+              "description": "Ekintza egingo den entitatea"
+            },
+            "action": {
+              "heading": "Ekintza",
+              "description": "Entitatean egin beharreko ekintza",
+              "no_common_actions": "Hautatutako entitateetarako, ekintzak YAML moduan soilik eslei daitezke."
+            },
+            "name": {
+              "heading": "Izena",
+              "description": "Ekintza honen deskribapena",
+              "placeholders": {
+                "armed": "Ezarri {entity} entitatea {state} egoeran alarma aktibatzean",
+                "disarmed": "Ezarri {entity} entitatea {state} egoeran alarma desaktibatzean",
+                "triggered": "Ezarri {entity} entitatea {state} egoeran abiaraztean",
+                "untriggered": "Ezarri {entity} entitatea {state} egoeran abiaraztea amaitzean",
+                "arm_failure": "Ezarri {entity} entitatea {state} egoeran huts egitean",
+                "arming": "Ezarri {entity} entitatea {state} egoeran irtetean",
+                "pending": "Ezarri {entity} entitatea {state} egoeran iristean"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
