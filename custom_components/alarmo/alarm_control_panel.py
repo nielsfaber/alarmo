@@ -326,20 +326,21 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
 
     @property
     def code_format(self):
-        """Return whether code consists of digits or characters."""
-        if self._state == AlarmControlPanelState.DISARMED and self.code_arm_required:
-            return self._config[ATTR_CODE_FORMAT]
+        """Return whether code consists of digits or characters.
 
-        elif (
-            self._state != AlarmControlPanelState.DISARMED
-            and self._config
-            and const.ATTR_CODE_DISARM_REQUIRED in self._config
-            and self._config[const.ATTR_CODE_DISARM_REQUIRED]
+        Reported whenever any command needs a code, whatever the current state,
+        since some integrations (e.g. voice assistants) only read it once.
+        """
+        if self._config and any(
+            self._config.get(key)
+            for key in (
+                ATTR_CODE_ARM_REQUIRED,
+                const.ATTR_CODE_MODE_CHANGE_REQUIRED,
+                const.ATTR_CODE_DISARM_REQUIRED,
+            )
         ):
             return self._config[ATTR_CODE_FORMAT]
-
-        else:
-            return None
+        return None
 
     @property
     def changed_by(self):
