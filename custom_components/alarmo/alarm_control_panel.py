@@ -285,6 +285,7 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
         self._open_sensors = {}
         self._bypass_open_sensors = False
         self._bypassed_sensors = []
+        self._forced_bypass_sensors = None
         self._delay = None
         self.expiration = None
         self.area_id = None
@@ -1054,6 +1055,18 @@ class AlarmoAreaEntity(AlarmoBaseEntity):
                 bypass_open_sensors=self._bypass_open_sensors,
             )
 
+            forced_sensors = self._forced_bypass_sensors
+            self._forced_bypass_sensors = None
+            if forced_sensors and self._state == AlarmControlPanelState.ARMING:
+                # end of exit delay: only bypass sensors that were already open
+                #   when arming was forced, not sensors opened since then
+                bypassed_sensors = bypassed_sensors + [
+                    e for e in open_sensors if e in forced_sensors
+                ]
+                open_sensors = {
+                    k: v for k, v in open_sensors.items() if k not in forced_sensors
+                }
+
             if open_sensors and not skip_validation:
                 # there where errors -> abort the arm
                 _LOGGER.warning(
@@ -1113,6 +1126,15 @@ class AlarmoAreaEntity(AlarmoBaseEntity):
                 return False
             else:
                 # proceed the arm
+                self._forced_bypass_sensors = None
+                if self._bypass_open_sensors:
+                    # remember which sensors are open now, so that the check
+                    #   at the end of the exit delay only bypasses those
+                    (forced_sensors, _) = self.hass.data[const.DOMAIN][
+                        "sensor_handler"
+                    ].validate_arming_event(area_id=self.area_id, target_state=arm_mode)
+                    self._forced_bypass_sensors = list(forced_sensors)
+                    self._bypass_open_sensors = False
                 _LOGGER.info(
                     "Alarm is now arming. Waiting for %s seconds.",
                     exit_delay,
