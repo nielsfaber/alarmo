@@ -1,0 +1,579 @@
+{
+  "common": {
+    "modes_short": {
+      "armed_away": "Fóra",
+      "armed_home": "Fogar",
+      "armed_night": "Noite",
+      "armed_custom_bypass": "Personalizado",
+      "armed_vacation": "Vacacións"
+    },
+    "enabled": "Habilitado",
+    "disabled": "Deshabilitado"
+  },
+  "components": {
+    "time_picker": {
+      "seconds": "segundos",
+      "minutes": "minutos"
+    },
+    "editor": {
+      "ui_mode": "Ir á interface",
+      "yaml_mode": "Ir a YAML",
+      "edit_in_yaml": "Editar en YAML"
+    },
+    "table": {
+      "filter": {
+        "label": "Filtrar elementos",
+        "item": "Filtrar por {name}",
+        "hidden_items": "{number} {number, plural,\n  one {elemento oculto}\n  other {elementos ocultos}\n}"
+      }
+    }
+  },
+  "title": "Panel de alarma",
+  "panels": {
+    "general": {
+      "title": "Xeral",
+      "cards": {
+        "general": {
+          "description": "Este panel define algúns axustes globais da alarma.",
+          "fields": {
+            "disarm_after_trigger": {
+              "heading": "Desarmar despois de dispararse",
+              "description": "Desarmar automaticamente a alarma en lugar de volver ao estado armado."
+            },
+            "ignore_blocking_sensors_after_trigger": {
+              "heading": "Ignorar os sensores que bloquean ao rearmar",
+              "description": "Volver ao estado armado sen comprobar se hai sensores que aínda poidan estar activos."
+            },
+            "enable_mqtt": {
+              "heading": "Habilitar MQTT",
+              "description": "Permitir controlar o panel de alarma mediante MQTT."
+            },
+            "enable_master": {
+              "heading": "Habilitar a alarma mestra",
+              "description": "Crea unha entidade para controlar todas as áreas ao mesmo tempo."
+            }
+          },
+          "actions": {
+            "setup_mqtt": "Configuración de MQTT",
+            "setup_master": "Configuración da alarma mestra"
+          }
+        },
+        "modes": {
+          "title": "Modos",
+          "description": "Neste panel pódense configurar os modos de armado da alarma.",
+          "modes": {
+            "armed_away": "O modo Armado Fóra úsase cando todas as persoas saíron da casa. Vixíanse todas as portas e ventás que dan acceso á casa, así como os sensores de movemento do interior.",
+            "armed_home": "O modo Armado Fogar úsase para activar a alarma mentres hai persoas na casa. Vixíanse todas as portas e ventás que dan acceso á casa, pero non os sensores de movemento do interior.",
+            "armed_night": "O modo Armado Noite úsase para activar a alarma antes de ir durmir. Vixíanse todas as portas e ventás que dan acceso á casa e algúns sensores de movemento do interior (os da planta baixa).",
+            "armed_vacation": "O modo Armado Vacacións pode usarse como ampliación do modo Armado Fóra en ausencias máis longas. Os tempos de retardo e as respostas ao disparo pódense adaptar ao feito de estar lonxe da casa.",
+            "armed_custom_bypass": "Un modo adicional para definir o teu propio perímetro de seguridade."
+          },
+          "number_sensors_active": "{number} {number, plural,\n  one {sensor activo}\n  other {sensores activos}\n}",
+          "fields": {
+            "status": {
+              "heading": "Estado",
+              "description": "Controla se a alarma se pode armar neste modo."
+            },
+            "exit_delay": {
+              "heading": "Retardo de saída",
+              "description": "Ao armar a alarma, os sensores aínda non a disparan durante este período."
+            },
+            "entry_delay": {
+              "heading": "Retardo de entrada",
+              "description": "Tempo de espera desde que se activa un dos sensores ata que se dispara a alarma."
+            },
+            "trigger_time": {
+              "heading": "Duración do disparo",
+              "description": "Tempo que a alarma permanece disparada despois de activarse."
+            }
+          }
+        },
+        "mqtt": {
+          "title": "Configuración de MQTT",
+          "description": "Neste panel pódese configurar a interface MQTT.",
+          "fields": {
+            "state_topic": {
+              "heading": "Tópico de estado",
+              "description": "Tópico no que se publican os cambios de estado"
+            },
+            "event_topic": {
+              "heading": "Tópico de eventos",
+              "description": "Tópico no que se publican os eventos da alarma"
+            },
+            "command_topic": {
+              "heading": "Tópico de ordes",
+              "description": "Tópico no que Alarmo escoita as ordes de armado e desarmado."
+            },
+            "require_code": {
+              "heading": "Requirir código",
+              "description": "Requirir que o código se envíe coa orde."
+            },
+            "state_payload": {
+              "heading": "Configurar o contido da mensaxe por estado",
+              "item": "Definir o contido da mensaxe para o estado ''{state}''"
+            },
+            "command_payload": {
+              "heading": "Configurar o contido da mensaxe por orde",
+              "item": "Definir o contido da mensaxe para a orde ''{command}''"
+            }
+          }
+        },
+        "areas": {
+          "title": "Áreas",
+          "description": "As áreas permiten dividir o sistema de alarma en varias zonas.",
+          "no_items": "Aínda non hai ningunha área definida.",
+          "table": {
+            "remarks": "Observacións",
+            "summary": "Esta área contén {summary_sensors} e {summary_automations}.",
+            "summary_sensors": "{number} {number, plural,\n  one {sensor}\n  other {sensores}\n}",
+            "summary_automations": "{number} {number, plural,\n  one {automatización}\n  other {automatizacións}\n}"
+          },
+          "actions": {
+            "add": "Engadir"
+          }
+        }
+      },
+      "dialogs": {
+        "create_area": {
+          "title": "Nova área",
+          "fields": {
+            "copy_from": "Copiar a configuración de"
+          }
+        },
+        "edit_area": {
+          "title": "Editando a área ''{area}''",
+          "name_warning": "Nota: ao cambiar o nome cambiará o ID da entidade"
+        },
+        "remove_area": {
+          "title": "Eliminar a área?",
+          "description": "Seguro que queres eliminar esta área? Contén {sensors} sensores e {automations} automatizacións, que tamén se eliminarán."
+        },
+        "edit_master": {
+          "title": "Configuración da alarma mestra"
+        },
+        "disable_master": {
+          "title": "Deshabilitar a alarma mestra?",
+          "description": "Seguro que queres eliminar a alarma mestra? Esta área contén {automations} automatizacións, que se eliminarán con esta acción."
+        }
+      }
+    },
+    "sensors": {
+      "title": "Sensores",
+      "cards": {
+        "sensors": {
+          "description": "Sensores configurados actualmente. Preme nun elemento para facer cambios.",
+          "table": {
+            "no_items": "Non hai sensores que mostrar aquí.",
+            "no_area_warning": "O sensor non está asignado a ningunha área.",
+            "arm_modes": "Modos de armado",
+            "always_on": "(Sempre)"
+          }
+        },
+        "add_sensors": {
+          "title": "Engadir sensores",
+          "description": "Engade máis sensores. Asegúrate de que os sensores teñan un nome axeitado para poder identificalos.",
+          "no_items": "Non hai entidades de HA dispoñibles que se poidan configurar para a alarma. Asegúrate de incluír entidades do tipo binary_sensor.",
+          "table": {
+            "type": "Tipo detectado"
+          },
+          "actions": {
+            "add_to_alarm": "Engadir á alarma",
+            "filter_supported": "Ocultar os elementos de tipo descoñecido"
+          }
+        },
+        "editor": {
+          "title": "Editar sensor",
+          "description": "Configurando os axustes do sensor ''{entity}''.",
+          "fields": {
+            "entity": {
+              "heading": "Entidade",
+              "description": "Entidade asociada a este sensor"
+            },
+            "area": {
+              "heading": "Área",
+              "description": "Selecciona a área que contén este sensor."
+            },
+            "group": {
+              "heading": "Grupo",
+              "description": "Agrupar con outros sensores para un disparo combinado."
+            },
+            "device_type": {
+              "heading": "Tipo de dispositivo",
+              "description": "Escolle un tipo de dispositivo para aplicar automaticamente os axustes axeitados.",
+              "choose": {
+                "door": {
+                  "name": "Porta",
+                  "description": "Unha porta, cancela ou outro acceso que se usa para entrar na casa ou saír dela."
+                },
+                "window": {
+                  "name": "Ventá",
+                  "description": "Unha ventá, ou unha porta que non se usa para entrar na casa, como a dun balcón."
+                },
+                "motion": {
+                  "name": "Movemento",
+                  "description": "Sensor de presenza ou dispositivo semellante que ten un retardo entre activacións."
+                },
+                "tamper": {
+                  "name": "Sabotaxe",
+                  "description": "Detector de retirada da tapa do sensor, sensor de rotura de cristais, etc."
+                },
+                "environmental": {
+                  "name": "Ambiental",
+                  "description": "Sensor de fume ou gas, detector de fugas, etc. (non relacionado coa protección antirroubo)."
+                },
+                "other": {
+                  "name": "Xenérico"
+                }
+              }
+            },
+            "always_on": {
+              "heading": "Sempre activo",
+              "description": "O sensor debe disparar sempre a alarma."
+            },
+            "modes": {
+              "heading": "Modos habilitados",
+              "description": "Modos da alarma nos que este sensor está activo."
+            },
+            "arm_on_close": {
+              "heading": "Armar despois de pechar",
+              "description": "Cando este sensor se desactiva, omítese automaticamente o retardo de saída restante."
+            },
+            "use_exit_delay": {
+              "heading": "Usar o retardo de saída",
+              "description": "Permítese que o sensor estea activo cando comeza o retardo de saída."
+            },
+            "use_entry_delay": {
+              "heading": "Usar o retardo de entrada",
+              "description": "A activación do sensor dispara a alarma despois do retardo de entrada, en lugar de inmediatamente."
+            },
+            "entry_delay": {
+              "heading": "Retardo de entrada",
+              "description": "Substitúe o retardo de entrada (configurado para o modo de armado) por un específico para o sensor."
+            },
+            "delay_on": {
+              "heading": "Retardo de activación",
+              "description": "O sensor debe permanecer activo durante este tempo antes de disparar a alarma. Reiníciase se o sensor se desactiva."
+            },
+            "allow_open": {
+              "heading": "Permitir aberto ao inicio",
+              "description": "Ignórase o estado aberto durante o armado (as activacións posteriores do sensor dispararán a alarma)."
+            },
+            "auto_bypass": {
+              "heading": "Omitir automaticamente",
+              "description": "Excluír este sensor da alarma se está aberto durante o armado.",
+              "modes": "Modos nos que se pode omitir o sensor"
+            },
+            "trigger_unavailable": {
+              "heading": "Disparar cando non estea dispoñible",
+              "description": "Cando o estado do sensor pase a ser 'unavailable' (non dispoñible), o sensor activarase."
+            }
+          },
+          "actions": {
+            "toggle_advanced": "Axustes avanzados",
+            "remove": "Eliminar",
+            "setup_groups": "Configurar grupos"
+          },
+          "errors": {
+            "description": "Corrixe os seguintes erros:",
+            "no_area": "Non se seleccionou ningunha área",
+            "no_modes": "Non se seleccionou ningún modo no que o sensor deba estar activo",
+            "no_auto_bypass_modes": "Non se seleccionou ningún modo no que o sensor se poida omitir automaticamente"
+          }
+        }
+      },
+      "dialogs": {
+        "manage_groups": {
+          "title": "Xestionar os grupos de sensores",
+          "description": "Nun grupo de sensores deben activarse varios sensores dentro dun período de tempo para que se dispare a alarma.",
+          "no_items": "Aínda non hai grupos",
+          "actions": {
+            "new_group": "Novo grupo"
+          }
+        },
+        "create_group": {
+          "title": "Novo grupo de sensores",
+          "fields": {
+            "name": {
+              "heading": "Nome",
+              "description": "Nome do grupo de sensores"
+            },
+            "timeout": {
+              "heading": "Tempo límite",
+              "description": "Período de tempo no que as activacións consecutivas de sensores disparan a alarma."
+            },
+            "event_count": {
+              "heading": "Cantidade",
+              "description": "Número de sensores diferentes que se deben activar para disparar a alarma."
+            },
+            "sensors": {
+              "heading": "Sensores",
+              "description": "Selecciona os sensores que forman parte deste grupo."
+            }
+          },
+          "errors": {
+            "invalid_name": "O nome indicado non é válido.",
+            "insufficient_sensors": "Hai que seleccionar polo menos 2 sensores."
+          }
+        },
+        "edit_group": {
+          "title": "Editar o grupo de sensores ''{name}''"
+        }
+      }
+    },
+    "codes": {
+      "title": "Códigos",
+      "cards": {
+        "codes": {
+          "description": "Cambia os axustes do código.",
+          "fields": {
+            "code_arm_required": {
+              "heading": "Requirir código para armar",
+              "description": "Hai que introducir un código válido para armar a alarma."
+            },
+            "code_disarm_required": {
+              "heading": "Requirir código para desarmar",
+              "description": "Hai que introducir un código válido para desarmar a alarma."
+            },
+            "code_mode_change_required": {
+              "heading": "Requirir código para cambiar de modo",
+              "description": "Hai que introducir un código válido para cambiar o modo de armado activo."
+            },
+            "code_format": {
+              "heading": "Formato do código",
+              "description": "Define o tipo de entrada da tarxeta de alarma de Lovelace.",
+              "code_format_number": "Código PIN",
+              "code_format_text": "Contrasinal"
+            }
+          }
+        },
+        "user_management": {
+          "title": "Xestión de usuarios",
+          "description": "Cada usuario ten o seu propio código para armar e desarmar a alarma.",
+          "no_items": "Aínda non hai usuarios",
+          "actions": {
+            "new_user": "Novo usuario"
+          }
+        },
+        "new_user": {
+          "title": "Crear un novo usuario",
+          "description": "Pódense crear usuarios para dar acceso ao manexo da alarma.",
+          "fields": {
+            "name": {
+              "heading": "Nome",
+              "description": "Nome do usuario."
+            },
+            "code": {
+              "heading": "Código",
+              "description": "Código deste usuario."
+            },
+            "confirm_code": {
+              "heading": "Confirmar o código",
+              "description": "Repite o código."
+            },
+            "can_arm": {
+              "heading": "Permitir o código para armar",
+              "description": "Ao introducir este código actívase a alarma"
+            },
+            "can_disarm": {
+              "heading": "Permitir o código para desarmar",
+              "description": "Ao introducir este código desactívase a alarma"
+            },
+            "is_override_code": {
+              "heading": "É un código de anulación",
+              "description": "Ao introducir este código fórzase o armado da alarma"
+            },
+            "area_limit": {
+              "heading": "Áreas restrinxidas",
+              "description": "Limitar o usuario a controlar só as áreas seleccionadas"
+            }
+          },
+          "errors": {
+            "no_name": "Non se indicou ningún nome.",
+            "no_code": "O código debe ter como mínimo 4 caracteres ou números.",
+            "code_mismatch": "Os códigos non coinciden."
+          }
+        },
+        "edit_user": {
+          "title": "Editar usuario",
+          "description": "Cambiar a configuración do usuario ''{name}''.",
+          "fields": {
+            "old_code": {
+              "heading": "Código actual",
+              "description": "Código actual; déixao baleiro para non cambialo."
+            }
+          }
+        }
+      }
+    },
+    "actions": {
+      "title": "Accións",
+      "cards": {
+        "notifications": {
+          "title": "Notificacións",
+          "description": "Neste panel podes xestionar as notificacións que se envían cando se produce un evento determinado da alarma.",
+          "table": {
+            "no_items": "Aínda non se creou ningunha notificación.",
+            "no_area_warning": "A acción non está asignada a ningunha área."
+          },
+          "actions": {
+            "new_notification": "Nova notificación"
+          }
+        },
+        "actions": {
+          "description": "Neste panel pódese acender ou apagar un dispositivo cando cambia o estado da alarma.",
+          "table": {
+            "no_items": "Aínda non se creou ningunha acción."
+          },
+          "actions": {
+            "new_action": "Nova acción"
+          }
+        },
+        "new_notification": {
+          "title": "Configurar a notificación",
+          "description": "Recibe unha notificación ao armar ou desarmar a alarma, cando se dispara, etc.",
+          "trigger": "Condición",
+          "action": "Tarefa",
+          "options": "Opcións",
+          "fields": {
+            "event": {
+              "heading": "Evento",
+              "description": "Cando se debe enviar a notificación",
+              "choose": {
+                "armed": {
+                  "name": "A alarma está armada",
+                  "description": "A alarma armouse correctamente"
+                },
+                "disarmed": {
+                  "name": "A alarma está desarmada",
+                  "description": "A alarma está desarmada"
+                },
+                "triggered": {
+                  "name": "A alarma disparouse",
+                  "description": "A alarma está disparada"
+                },
+                "untriggered": {
+                  "name": "A alarma xa non está disparada",
+                  "description": "O estado de disparo da alarma rematou"
+                },
+                "arm_failure": {
+                  "name": "Erro ao armar",
+                  "description": "Non se puido armar a alarma porque hai un ou máis sensores abertos"
+                },
+                "arming": {
+                  "name": "Comezou o retardo de saída",
+                  "description": "Comezou o retardo de saída, xa se pode saír da casa."
+                },
+                "pending": {
+                  "name": "Comezou o retardo de entrada",
+                  "description": "Comezou o retardo de entrada, a alarma dispararase en breve."
+                }
+              }
+            },
+            "mode": {
+              "heading": "Modo",
+              "description": "Limitar a acción a modos de armado específicos (opcional)"
+            },
+            "title": {
+              "heading": "Título",
+              "description": "Título da mensaxe de notificación"
+            },
+            "message": {
+              "heading": "Mensaxe",
+              "description": "Contido da mensaxe de notificación",
+              "insert_wildcard": "Inserir comodín",
+              "placeholders": {
+                "armed": "A alarma está en modo {{arm_mode}}",
+                "disarmed": "A alarma está agora APAGADA",
+                "triggered": "Disparouse a alarma! Causa: {{open_sensors}}.",
+                "untriggered": "A alarma xa non está disparada.",
+                "arm_failure": "Non se puido armar a alarma neste momento por: {{open_sensors}}.",
+                "arming": "A alarma armarase en breve, sae da casa.",
+                "pending": "A alarma está a piques de dispararse, desármaa axiña!"
+              }
+            },
+            "open_sensors_format": {
+              "heading": "Formato do comodín open_sensors",
+              "description": "Escolle que información dos sensores se insire na mensaxe",
+              "options": {
+                "default": "Nomes e estados",
+                "short": "Só nomes"
+              }
+            },
+            "arm_mode_format": {
+              "heading": "Tradución do comodín arm_mode",
+              "description": "Escolle en que idioma se insire o modo de armado na mensaxe"
+            },
+            "target": {
+              "heading": "Destino",
+              "description": "Dispositivo ao que se envía a notificación"
+            },
+            "media_player_entity": {
+              "heading": "Entidade do reprodutor multimedia",
+              "description": "Reprodutor multimedia no que se reproduce a mensaxe"
+            },
+            "name": {
+              "heading": "Nome",
+              "description": "Descrición desta notificación",
+              "placeholders": {
+                "armed": "Notificar a {target} ao armar",
+                "disarmed": "Notificar a {target} ao desarmar",
+                "triggered": "Notificar a {target} cando se dispare",
+                "untriggered": "Notificar a {target} cando deixe de estar disparada",
+                "arm_failure": "Notificar a {target} en caso de erro",
+                "arming": "Notificar a {target} ao saír",
+                "pending": "Notificar a {target} ao chegar"
+              }
+            },
+            "delete": {
+              "heading": "Eliminar a automatización",
+              "description": "Eliminar esta automatización de forma permanente"
+            }
+          },
+          "actions": {
+            "test": "Probar"
+          }
+        },
+        "new_action": {
+          "title": "Configurar a acción",
+          "description": "Acende ou apaga luces ou dispositivos (como sereas) ao armar ou desarmar a alarma, cando se dispara, etc.",
+          "fields": {
+            "event": {
+              "heading": "Evento",
+              "description": "Cando se debe executar a acción"
+            },
+            "area": {
+              "heading": "Área",
+              "description": "Área da alarma á que se aplica o evento."
+            },
+            "mode": {
+              "heading": "Modo",
+              "description": "Limitar a acción a modos de armado específicos (opcional)"
+            },
+            "entity": {
+              "heading": "Entidade",
+              "description": "Entidade sobre a que se realiza a acción"
+            },
+            "action": {
+              "heading": "Acción",
+              "description": "Acción que se realiza sobre a entidade",
+              "no_common_actions": "Para as entidades seleccionadas, as accións só se poden asignar no modo YAML."
+            },
+            "name": {
+              "heading": "Nome",
+              "description": "Descrición desta acción",
+              "placeholders": {
+                "armed": "Poñer {entity} en {state} ao armar",
+                "disarmed": "Poñer {entity} en {state} ao desarmar",
+                "triggered": "Poñer {entity} en {state} cando se dispare",
+                "untriggered": "Poñer {entity} en {state} cando deixe de estar disparada",
+                "arm_failure": "Poñer {entity} en {state} en caso de erro",
+                "arming": "Poñer {entity} en {state} ao saír",
+                "pending": "Poñer {entity} en {state} ao chegar"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
