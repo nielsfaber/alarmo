@@ -1,0 +1,85 @@
+{
+  "services": {
+    "arm": {
+      "name": "Inschakelen",
+      "description": "Een Alarmo-entiteit inschakelen met eigen instellingen.",
+      "fields": {
+        "entity_id": {
+          "name": "Entiteit-ID",
+          "description": "Alarmentiteit die ingeschakeld moet worden."
+        },
+        "code": {
+          "name": "Code",
+          "description": "Code om mee in te schakelen."
+        },
+        "mode": {
+          "name": "Modus",
+          "description": "Modus waarin het alarm ingeschakeld wordt."
+        },
+        "skip_delay": {
+          "name": "Vertraging overslaan",
+          "description": "De vertrekvertraging overslaan."
+        },
+        "force": {
+          "name": "Forceren",
+          "description": "Alle sensoren die het inschakelen tegenhouden automatisch overbruggen."
+        }
+      }
+    },
+    "disarm": {
+      "name": "Uitschakelen",
+      "description": "Een Alarmo-entiteit uitschakelen.",
+      "fields": {
+        "entity_id": {
+          "name": "Entiteit-ID",
+          "description": "Alarmentiteit die uitgeschakeld moet worden."
+        },
+        "code": {
+          "name": "Code",
+          "description": "Code om mee uit te schakelen."
+        }
+      }
+    },
+    "skip_delay": {
+      "name": "Vertraging overslaan",
+      "description": "De rest van de vertrek- of binnenkomstvertraging overslaan en direct naar de volgende status gaan. Werkt alleen terwijl het alarm aan het inschakelen is of in afwachting is.",
+      "fields": {
+        "entity_id": {
+          "name": "Entiteit-ID",
+          "description": "Alarmentiteit waarvan de vertraging overgeslagen moet worden."
+        }
+      }
+    },
+    "enable_user": {
+      "name": "Gebruiker inschakelen",
+      "description": "Een gebruiker toestaan Alarmo in en uit te schakelen.",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Naam van de gebruiker die ingeschakeld moet worden."
+        }
+      }
+    },
+    "disable_user": {
+      "name": "Gebruiker uitschakelen",
+      "description": "Een gebruiker blokkeren voor het in- en uitschakelen van Alarmo.",
+      "fields": {
+        "name": {
+          "name": "Naam",
+          "description": "Naam van de gebruiker die uitgeschakeld moet worden."
+        }
+      }
+    }
+  },
+  "selector": {
+    "arm_mode": {
+      "options": {
+        "away": "Ingeschakeld afwezig",
+        "night": "Ingeschakeld nacht",
+        "home": "Ingeschakeld thuis",
+        "vacation": "Ingeschakeld vakantie",
+        "custom": "Ingeschakeld met overbrugging"
+      }
+    }
+  }
+}
