@@ -79,12 +79,14 @@ class AlarmoCollabsibleHeader extends LitElement {
 
   render() {
     return html`
-      <mwc-list-item graphic="avatar" twoline hasMeta>
-        <slot name="icon" slot="graphic"></slot>
-        <span><slot name="title"></slot></span>
-        <span slot="secondary"><slot name="description"></slot></span>
-        <ha-icon slot="meta" icon="hass:chevron-down" class="chevron"></ha-icon>
-      </mwc-list-item>
+      <div class="row">
+        <slot name="icon"></slot>
+        <div class="text">
+          <span class="title"><slot name="title"></slot></span>
+          <span class="description"><slot name="description"></slot></span>
+        </div>
+        <ha-icon icon="hass:chevron-down" class="chevron"></ha-icon>
+      </div>
     `;
   }
 
@@ -94,7 +96,15 @@ class AlarmoCollabsibleHeader extends LitElement {
         display: block;
         cursor: pointer;
       }
-      :host mwc-list-item::before {
+      .row {
+        display: flex;
+        align-items: center;
+        position: relative;
+        min-height: 72px;
+        padding: 0 16px;
+        font-size: 15px;
+      }
+      .row::before {
         position: absolute;
         top: 0;
         right: 0;
@@ -107,17 +117,17 @@ class AlarmoCollabsibleHeader extends LitElement {
         background-color: black;
         opacity: 0;
       }
-      :host mwc-list-item:hover::before {
+      :host .row:hover::before {
         opacity: 0.04;
       }
-      :host([active]) mwc-list-item::before {
+      :host([active]) .row::before {
         opacity: 0.1;
       }
-      :host([active]) mwc-list-item:hover::before {
+      :host([active]) .row:hover::before {
         opacity: 0.12;
       }
-      :host mwc-list-item:active::before,
-      :host([active]) mwc-list-item:active::before {
+      :host .row:active::before,
+      :host([active]) .row:active::before {
         opacity: 0.14;
       }
       ::slotted(ha-icon), ::slotted(ha-svg-icon) {
@@ -129,9 +139,22 @@ class AlarmoCollabsibleHeader extends LitElement {
         justify-content: center;
         margin-right: 16px;
       }
-      :host mwc-list-item {
-        font-size: 15px;
-        --mdc-typography-body2-font-size: 14px;
+      .text {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        margin-right: 16px;
+      }
+      .title,
+      .description {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .description {
+        color: var(--secondary-text-color);
+        font-size: 14px;
       }
       :host .chevron {
         display: block;
