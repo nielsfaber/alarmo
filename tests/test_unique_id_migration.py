@@ -240,3 +240,49 @@ async def test_suffixed_entity_id_is_kept_when_slug_is_taken(
 
         await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
+
+
+@pytest.mark.asyncio
+async def test_legacy_entry_wins_over_entry_created_by_v1_10_20(
+    hass, enable_custom_integrations
+):
+    """After a downgrade from v1.10.20, the working legacy entry is kept.
+
+    v1.10.20 created a second entry with the stable unique_id at the slug,
+    while the user's entry (custom entity_id) kept the legacy unique_id.
+    """
+    area = AreaFactory.create_area(area_id="1778500945", name="Alarmo")
+    storage, entry = setup_alarmo_entry(
+        hass, areas=[area], sensors=[], entry_id="migrate_downgrade"
+    )
+    _add_legacy_entry(
+        hass, entry, "alarm_control_panel.alarmo", "alarm_control_panel.alarmanlage"
+    )
+    er.async_get(hass).async_get_or_create(
+        PLATFORM,
+        "alarmo",
+        "alarmo_area_1778500945",
+        suggested_object_id="alarmo",
+        config_entry=entry,
+    )
+    assert len(_alarmo_entities(hass)) == 2
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        entities = _alarmo_entities(hass)
+        assert len(entities) == 1
+        assert entities[0].unique_id == "alarmo_area_1778500945"
+        assert entities[0].entity_id == "alarm_control_panel.alarmanlage"
+        assert hass.states.get("alarm_control_panel.alarmo") is None
+        assert hass.states.get("alarm_control_panel.alarmanlage").state == "disarmed"
+
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        entities = _alarmo_entities(hass)
+        assert len(entities) == 1
+        assert entities[0].entity_id == "alarm_control_panel.alarmanlage"
+
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()

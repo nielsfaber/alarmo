@@ -100,13 +100,34 @@ def _async_migrate_registry_entry(hass, entity_id: str, new_unique_id: str) -> s
     current_entity_id = entity_registry.async_get_entity_id(
         PLATFORM, const.DOMAIN, new_unique_id
     )
+    legacy_entity_id = entity_registry.async_get_entity_id(
+        PLATFORM, const.DOMAIN, entity_id
+    )
+    if (
+        current_entity_id is not None
+        and legacy_entity_id is not None
+        and re.fullmatch(rf"{re.escape(entity_id)}(_\d+)?", current_entity_id)
+    ):
+        # Both an entry with the legacy unique_id (under an entity_id chosen
+        # by the user) and an entry with the new unique_id at the default
+        # entity_id exist. The latter was created by v1.10.20, which did not
+        # find the legacy entry. The legacy entry is the one the user's
+        # automations refer to (and the one used after a downgrade), so drop
+        # the duplicate and migrate the legacy entry instead.
+        _LOGGER.warning(
+            "Removing duplicate entity %s (unique_id=%s) in favor of %s",
+            current_entity_id,
+            new_unique_id,
+            legacy_entity_id,
+        )
+        entity_registry.async_remove(current_entity_id)
+        entity_registry.deleted_entities.pop(deleted_key, None)
+        current_entity_id = None
+
     if current_entity_id is None:
         # Migrate an existing entity to the new stable unique_id if needed.
         # The legacy unique_id is the entity_id the entity was created with,
         # the user may have changed the entity_id since.
-        legacy_entity_id = entity_registry.async_get_entity_id(
-            PLATFORM, const.DOMAIN, entity_id
-        )
         if legacy_entity_id is None:
             # Fall back to the entity_id, but only take over our own entity.
             registry_entry = entity_registry.async_get(entity_id)
