@@ -21,6 +21,10 @@ MANUFACTURER = "@nielsfaber"
 
 DOMAIN = "alarmo"
 
+# hass.data key for the per-config-entry unsubs of the platform's
+# alarmo_register_entity / alarmo_register_master listeners
+PLATFORM_UNSUBS = "platform_unsubs"
+
 CUSTOM_COMPONENTS = "custom_components"
 INTEGRATION_FOLDER = DOMAIN
 PANEL_FOLDER = "frontend"

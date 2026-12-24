@@ -145,6 +145,10 @@ class SensorHandler:
         self._group_events = {}
         self._startup_complete = False
         self._unavailable_state_mem = {}
+        # Deferred setup and startup work, released by async_unload()
+        self._unloaded = False
+        self._startup_unsub = None
+        self._startup_tasks = set()
 
         @callback
         def async_update_sensor_config():
@@ -166,6 +170,9 @@ class SensorHandler:
         @callback
         def _setup_sensor_listeners():
             """Register sensor listeners and perform initial setup."""
+            if self._unloaded:
+                # Unloaded before this scheduled call ran
+                return
             self._subscriptions.append(
                 async_dispatcher_connect(
                     hass, "alarmo_state_updated", self.async_watch_sensor_states
@@ -184,24 +191,45 @@ class SensorHandler:
                 self.update_ready_to_arm_status(area_id)
                 # If area is armed, validate sensors and trigger if needed
                 # Schedule this to run in the event loop since it may call async methods
-                hass.async_create_task(
+                task = hass.async_create_task(
                     self._async_evaluate_armed_state_on_startup(area_id)
                 )
+                self._startup_tasks.add(task)
+                task.add_done_callback(self._startup_tasks.discard)
 
+        @callback
         def handle_startup(_event):
+            # Runs in the event loop as the event fires: the fired listen_once
+            # has removed itself, so async_unload must not remove it again.
+            self._startup_unsub = None
             self._startup_complete = True
-            # Schedule the setup to run in the event loop (from thread pool executor)
-            hass.loop.call_soon_threadsafe(_setup_sensor_listeners)
+            hass.loop.call_soon(_setup_sensor_listeners)
 
         if hass.state == CoreState.running:
             self._startup_complete = True
             # Schedule in event loop since we're in __init__ (sync context)
             hass.loop.call_soon_threadsafe(_setup_sensor_listeners)
         else:
-            hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, handle_startup)
+            self._startup_unsub = hass.bus.async_listen_once(
+                EVENT_HOMEASSISTANT_STARTED, handle_startup
+            )
 
     def __del__(self):
         """Prepare for removal."""
+        self.async_unload()
+
+    @callback
+    def async_unload(self):
+        """Disconnect all listeners and cancel pending work (idempotent)."""
+        self._unloaded = True
+        if self._startup_unsub:
+            self._startup_unsub()
+            self._startup_unsub = None
+        for task in list(self._startup_tasks):
+            task.cancel()
+        self._startup_tasks.clear()
+        self._stop_entity_timer(self._arm_timers)
+        self._stop_entity_timer(self._delay_on_timers)
         if self._state_listener:
             self._state_listener()
             self._state_listener = None
@@ -247,9 +275,7 @@ class SensorHandler:
         sensor_config = self._config.get(entity)
         if not sensor_config:
             return
-        alarm_entity = self.hass.data[const.DOMAIN]["areas"].get(
-            sensor_config["area"]
-        )
+        alarm_entity = self.hass.data[const.DOMAIN]["areas"].get(sensor_config["area"])
         if not alarm_entity or alarm_entity.state == AlarmControlPanelState.DISARMED:
             # only meaningful while the area is actually armed/arming/pending
             return
@@ -812,10 +838,10 @@ class SensorHandler:
         allowing the standard async_sensor_state_changed logic to re-evaluate them
         with full group logic, entry delays, etc.
         """
-        alarm_entity = self.hass.data[const.DOMAIN]["areas"][area_id]
+        alarm_entity = self.hass.data[const.DOMAIN]["areas"].get(area_id)
 
-        # Only evaluate if the alarm is in an armed state
-        if alarm_entity.state not in const.ARM_MODES:
+        # Only evaluate if the area still exists and is in an armed state
+        if alarm_entity is None or alarm_entity.state not in const.ARM_MODES:
             return
 
         _LOGGER.debug(

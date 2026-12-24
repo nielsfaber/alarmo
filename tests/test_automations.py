@@ -287,9 +287,7 @@ async def test_notification_fires_once_per_event_with_master(
     await hass.async_block_till_done()
     assert len(calls) == 0, f"Expected 0 for area dispatch, got {len(calls)}"
 
-    async_dispatcher_send(
-        hass, "alarmo_state_updated", None, "disarmed", "armed_away"
-    )
+    async_dispatcher_send(hass, "alarmo_state_updated", None, "disarmed", "armed_away")
     await hass.async_block_till_done()
     assert len(calls) == 1, f"Expected 1 for master dispatch, got {len(calls)}"
     assert calls[0][0] == "notify_1"

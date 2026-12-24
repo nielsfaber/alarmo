@@ -65,6 +65,7 @@ class MqttHandler:
         self._config = None
         self._subscribed_topics = []
         self._subscriptions = []
+        self._unloaded = False
 
         @callback
         def async_update_config(_args=None):
@@ -201,6 +202,12 @@ class MqttHandler:
 
     def __del__(self):
         """Prepare for removal."""
+        self.async_unload()
+
+    @callback
+    def async_unload(self):
+        """Disconnect all listeners (idempotent)."""
+        self._unloaded = True
         while len(self._subscribed_topics):
             self._subscribed_topics.pop()()
         while len(self._subscriptions):
@@ -213,16 +220,19 @@ class MqttHandler:
                 self._subscribed_topics.pop()()
             _LOGGER.debug("Removed subscribed topics")
 
-        if not self._config[ATTR_MQTT][const.ATTR_ENABLED]:
+        if self._unloaded or not self._config[ATTR_MQTT][const.ATTR_ENABLED]:
             return
 
-        self._subscribed_topics.append(
-            await mqtt.async_subscribe(
-                self.hass,
-                self._config[ATTR_MQTT][CONF_COMMAND_TOPIC],
-                self.async_message_received,
-            )
+        unsubscribe = await mqtt.async_subscribe(
+            self.hass,
+            self._config[ATTR_MQTT][CONF_COMMAND_TOPIC],
+            self.async_message_received,
         )
+        if self._unloaded:
+            # Unloaded while the subscription was being set up
+            unsubscribe()
+            return
+        self._subscribed_topics.append(unsubscribe)
         _LOGGER.debug(
             "Subscribed to topic %s",
             self._config[ATTR_MQTT][CONF_COMMAND_TOPIC],
