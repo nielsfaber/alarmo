@@ -324,9 +324,7 @@ async def test_delay_on_with_always_on_sensor(
 
 
 @pytest.mark.asyncio
-async def test_delay_on_no_delay_configured(
-    hass: Any, enable_custom_integrations: Any
-):
+async def test_delay_on_no_delay_configured(hass: Any, enable_custom_integrations: Any):
     """Test sensor without delay_on triggers immediately."""
     area = AreaFactory.create_area(
         area_id="area_1",
@@ -376,9 +374,7 @@ async def test_delay_on_no_delay_configured(
 
 
 @pytest.mark.asyncio
-async def test_delay_on_with_sensor_group(
-    hass: Any, enable_custom_integrations: Any
-):
+async def test_delay_on_with_sensor_group(hass: Any, enable_custom_integrations: Any):
     """Test delay_on with sensor groups - each sensor delay applies individually."""
     area = AreaFactory.create_area(
         area_id="area_1",
@@ -521,9 +517,7 @@ async def test_delay_on_with_entry_delay_interaction(
 
 
 @pytest.mark.asyncio
-async def test_delay_on_rapid_on_off_cycles(
-    hass: Any, enable_custom_integrations: Any
-):
+async def test_delay_on_rapid_on_off_cycles(hass: Any, enable_custom_integrations: Any):
     """Test rapid on/off cycles don't accumulate or cause false triggers."""
     area = AreaFactory.create_area(
         area_id="area_1",
