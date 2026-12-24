@@ -10,6 +10,7 @@ from homeassistant.core import CoreState
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import DATA_DISPATCHER
 from homeassistant.components.alarm_control_panel import DATA_COMPONENT
+from pytest_homeassistant_custom_component.common import async_mock_service
 
 from tests.helpers import (
     advance_time,
@@ -18,7 +19,7 @@ from tests.helpers import (
     setup_alarmo_entry,
     patch_alarmo_integration_dependencies,
 )
-from tests.factories import AreaFactory
+from tests.factories import AreaFactory, SensorFactory, SensorGroupFactory
 from custom_components.alarmo import const
 from custom_components.alarmo.mqtt import ATTR_MQTT, CONF_COMMAND_TOPIC, MqttHandler
 
@@ -257,6 +258,128 @@ async def test_reload_does_not_leak_dispatcher_listeners(
             await _reload(hass, entry.entry_id)
 
         assert _alarmo_listener_counts(hass) == before
+
+
+@pytest.mark.asyncio
+async def test_reload_does_not_duplicate_actions(
+    hass: Any, enable_custom_integrations: Any
+):
+    """Arming and disarming must run each configured action once after reloads."""
+    area = AreaFactory.create_area(
+        area_id="area_1", modes=["armed_away"], armed_away_exit_time=0
+    )
+    storage, entry = setup_alarmo_entry(
+        hass, areas=[area], sensors=[], entry_id="reload_no_duplicate_actions"
+    )
+
+    def automation(automation_type: str, event: str, service: str) -> dict[str, Any]:
+        return {
+            "enabled": True,
+            "type": automation_type,
+            "triggers": [{"event": event, "area": "area_1", "modes": []}],
+            "actions": [
+                {"service": f"test.{service}", "entity_id": None, "data": {}},
+            ],
+        }
+
+    automations = {
+        "1": automation("notification", "armed", "armed_notification"),
+        "2": automation("notification", "disarmed", "disarmed_notification"),
+        "3": automation("action", "disarmed", "disarmed_action"),
+    }
+    calls = {
+        service: async_mock_service(hass, "test", service)
+        for service in (
+            "armed_notification",
+            "disarmed_notification",
+            "disarmed_action",
+        )
+    }
+
+    async def count_calls_for_one_cycle() -> dict[str, int]:
+        """Arm and disarm once, and count the calls per action."""
+        for service_calls in calls.values():
+            service_calls.clear()
+        await hass.services.async_call(
+            "alarmo", "arm", {"entity_id": ALARM_ENTITY, "code": "1234"}, blocking=True
+        )
+        await advance_time(hass, 1)
+        assert_alarm_state(hass, ALARM_ENTITY, "armed_away")
+        await hass.services.async_call(
+            "alarmo",
+            "disarm",
+            {"entity_id": ALARM_ENTITY, "code": "1234"},
+            blocking=True,
+        )
+        await hass.async_block_till_done()
+        assert_alarm_state(hass, ALARM_ENTITY, "disarmed")
+        return {service: len(service_calls) for service, service_calls in calls.items()}
+
+    once = dict.fromkeys(calls, 1)
+    with (
+        patch_alarmo_integration_dependencies(storage),
+        patch.object(storage, "async_get_automations", return_value=automations),
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert await count_calls_for_one_cycle() == once
+
+        for _ in range(3):
+            await _reload(hass, entry.entry_id)
+            assert await count_calls_for_one_cycle() == once
+
+        await cleanup_timers(hass)
+
+
+@pytest.mark.asyncio
+async def test_reload_disconnects_sensor_group_listener(
+    hass: Any, enable_custom_integrations: Any
+):
+    """After a reload only the new handler may record sensor group events.
+
+    The sensors are not used in the armed mode, so only the group listener (and
+    not the regular sensor listener) reacts to them.
+    """
+    door, window = "binary_sensor.door", "binary_sensor.window"
+    area = AreaFactory.create_area(
+        area_id="area_1", modes=["armed_away"], armed_away_exit_time=0
+    )
+    sensors = [
+        SensorFactory.create_door_sensor(entity_id=entity_id, modes=["armed_home"])
+        for entity_id in (door, window)
+    ]
+    group = SensorGroupFactory.create_sensor_group(entities=[door, window])
+    storage, entry = setup_alarmo_entry(
+        hass,
+        areas=[area],
+        sensors=sensors,
+        sensor_groups=[group],
+        entry_id="reload_group_listener",
+    )
+    hass.states.async_set(door, "off")
+    hass.states.async_set(window, "off")
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        old_handler = hass.data[const.DOMAIN]["sensor_handler"]
+
+        await _reload(hass, entry.entry_id)
+        new_handler = hass.data[const.DOMAIN]["sensor_handler"]
+        assert new_handler is not old_handler
+
+        await hass.services.async_call(
+            "alarmo", "arm", {"entity_id": ALARM_ENTITY, "code": "1234"}, blocking=True
+        )
+        await advance_time(hass, 1)
+        assert_alarm_state(hass, ALARM_ENTITY, "armed_away")
+
+        hass.states.async_set(door, "on")
+        await hass.async_block_till_done()
+
+        assert door in new_handler._group_events["group_1"]
+        assert old_handler._group_events == {}
+        await cleanup_timers(hass)
 
 
 @pytest.mark.asyncio
