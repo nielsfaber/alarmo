@@ -548,12 +548,11 @@ class AlarmoCoordinator(DataUpdateCoordinator):
 
     async def async_unload(self):
         """Remove all alarmo objects."""
-        # remove alarm_control_panel entities
-        areas = list(self.hass.data[const.DOMAIN]["areas"].keys())
-        for area in areas:
-            await self.async_remove_entity(area)
-        if self.hass.data[const.DOMAIN]["master"]:
-            await self.async_remove_entity("master")
+        # forget alarm_control_panel entities, the platform has already
+        # unloaded them. Their registry entries are kept so that the
+        # entity_ids (customized by the user) survive a reload.
+        self.hass.data[const.DOMAIN]["areas"] = {}
+        self.hass.data[const.DOMAIN]["master"] = None
 
         del self.hass.data[const.DOMAIN]["sensor_handler"]
         del self.hass.data[const.DOMAIN]["automation_handler"]
