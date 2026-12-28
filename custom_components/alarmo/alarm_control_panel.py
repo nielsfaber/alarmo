@@ -1536,7 +1536,10 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
             and self._state == AlarmControlPanelState.ARMING
             and AlarmControlPanelState.ARMING not in states
         ):
-            state = self._pre_arming_state or AlarmControlPanelState.DISARMED
+            if self._pre_arming_state in states:
+                state = self._pre_arming_state
+            else:
+                self._pre_arming_state = None
 
         if state in [AlarmControlPanelState.ARMING, AlarmControlPanelState.PENDING]:
             # one or more areas went to arming/pending state, recalculate the delay time
@@ -1746,8 +1749,12 @@ class AlarmoMasterEntity(AlarmoBaseEntity):
         self._revert_states = {}
         reverted_from = None
         if self._state == AlarmControlPanelState.ARMING:
-            reverted_from = self._state
-            self._state = self._pre_arming_state or AlarmControlPanelState.DISARMED
+            states = [
+                item.state for item in self.hass.data[const.DOMAIN]["areas"].values()
+            ]
+            if self._pre_arming_state in states:
+                reverted_from = self._state
+                self._state = self._pre_arming_state
             self._pre_arming_state = None
             self.delay = None
             self.update_ready_to_arm_modes()

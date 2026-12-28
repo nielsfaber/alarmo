@@ -511,6 +511,7 @@ def _setup_master_areas(
     count: int = 2,
     modes: tuple[str, ...] = ("armed_away",),
     exit_times: int | tuple[int, ...] = 0,
+    home_exit_time: int = 0,
     use_exit_delay: bool = True,
 ) -> tuple[Any, Any]:
     """Create N areas with matching door sensors and master enabled."""
@@ -523,7 +524,7 @@ def _setup_master_areas(
             armed_away_enabled=True,
             armed_home_enabled="armed_home" in modes,
             armed_away_exit_time=delays[i - 1],
-            armed_home_exit_time=0,
+            armed_home_exit_time=home_exit_time,
         )
         for i in range(1, count + 1)
     ]
@@ -897,5 +898,79 @@ async def test_alarm_master_sub_area_arm_abort_restores_prior_master_state(
         await _arm_or_disarm(hass, "alarm_disarm", "alarm_control_panel.area_1")
         assert_alarm_state(hass, "alarm_control_panel.master", "armed_away")
         assert_alarm_state(hass, "alarm_control_panel.area_2", "armed_away")
+
+        await cleanup_timers(hass)
+
+
+@pytest.mark.asyncio
+async def test_alarm_master_stale_pre_arming_state_not_restored(
+    hass: Any, enable_custom_integrations: Any
+) -> None:
+    """Outdated pre-arming state is not restored when no area matches it."""
+    storage, entry = _setup_master_areas(
+        hass,
+        "test_master_stale_pre_arming_state",
+        modes=("armed_away", "armed_home"),
+        exit_times=10,
+        home_exit_time=10,
+        use_exit_delay=False,
+    )
+
+    with patch_alarmo_integration_dependencies(storage):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+        hass.states.async_set("binary_sensor.area_1_door", "off")
+        hass.states.async_set("binary_sensor.area_2_door", "off")
+        await hass.async_block_till_done()
+
+        # Both areas armed_away -> arm master armed_home -> disarm area 1 during delay
+        await _arm_or_disarm(hass, "alarm_arm_away", "alarm_control_panel.master")
+        await advance_time(hass, 11)
+        assert_alarm_state(hass, "alarm_control_panel.master", "armed_away")
+
+        await _arm_or_disarm(hass, "alarm_arm_home", "alarm_control_panel.master")
+        assert_alarm_state(hass, "alarm_control_panel.master", "arming")
+
+        await _arm_or_disarm(hass, "alarm_disarm", "alarm_control_panel.area_1")
+        await advance_time(hass, 11)
+        _assert_states(
+            hass,
+            {
+                "alarm_control_panel.area_1": "disarmed",
+                "alarm_control_panel.area_2": "armed_home",
+                "alarm_control_panel.master": "arming",
+            },
+        )
+
+        # Cleared _pre_arming_state must not leak into a later mixed-mode arming cycle
+        await _arm_or_disarm(hass, "alarm_arm_away", "alarm_control_panel.area_1")
+        await advance_time(hass, 11)
+        _assert_states(
+            hass,
+            {
+                "alarm_control_panel.area_1": "armed_away",
+                "alarm_control_panel.area_2": "armed_home",
+                "alarm_control_panel.master": "arming",
+            },
+        )
+
+        # Both areas disarmed -> arm into different modes -> must not revert to disarmed
+        await _arm_or_disarm(hass, "alarm_disarm", "alarm_control_panel.master")
+        assert_alarm_state(hass, "alarm_control_panel.master", "disarmed")
+
+        await _arm_or_disarm(hass, "alarm_arm_home", "alarm_control_panel.area_1")
+        await _arm_or_disarm(hass, "alarm_arm_away", "alarm_control_panel.area_2")
+        assert_alarm_state(hass, "alarm_control_panel.master", "arming")
+
+        await advance_time(hass, 11)
+        _assert_states(
+            hass,
+            {
+                "alarm_control_panel.area_1": "armed_home",
+                "alarm_control_panel.area_2": "armed_away",
+                "alarm_control_panel.master": "arming",
+            },
+        )
 
         await cleanup_timers(hass)
