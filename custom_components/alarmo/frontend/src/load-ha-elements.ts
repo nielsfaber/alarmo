@@ -3,16 +3,15 @@ export const loadHaForm = async () => {
   if (customElements.get('ha-checkbox') && customElements.get('ha-slider') && customElements.get('ha-panel-config')) return;
   await customElements.whenDefined('partial-panel-resolver');
   const ppr = document.createElement('partial-panel-resolver') as any;
-  ppr.hass = {
-    panels: [
-      {
-        url_path: 'tmp',
-        component_name: 'config',
-      },
-    ],
-  };
-  ppr._updateRoutes();
-  await ppr.routerOptions.routes.tmp.load();
+  // Pass the panels in directly: since HA 2027.1 the resolver takes them from context
+  // instead of `hass`, so `_updateRoutes()` fails on an element that is not in the page.
+  const { routes } = ppr._getRoutes({
+    tmp: {
+      url_path: 'tmp',
+      component_name: 'config',
+    },
+  });
+  await routes.tmp.load();
 
   await customElements.whenDefined('ha-panel-config');
 
