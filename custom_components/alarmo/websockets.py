@@ -27,10 +27,7 @@ from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
 )
 from homeassistant.components.websocket_api import decorators, async_register_command
-from homeassistant.components.alarm_control_panel import (
-    ATTR_CODE_ARM_REQUIRED,
-    CodeFormat,
-)
+from homeassistant.components.alarm_control_panel import CodeFormat
 from homeassistant.components.http.data_validator import RequestDataValidator
 
 from . import const
@@ -93,7 +90,7 @@ class AlarmoConfigView(HomeAssistantView):
     @RequestDataValidator(
         vol.Schema(
             {
-                vol.Optional(ATTR_CODE_ARM_REQUIRED): cv.boolean,
+                vol.Optional(const.ATTR_CODE_ARM_REQUIRED): cv.boolean,
                 vol.Optional(const.ATTR_CODE_DISARM_REQUIRED): cv.boolean,
                 vol.Optional(
                     const.ATTR_IGNORE_BLOCKING_SENSORS_AFTER_TRIGGER
