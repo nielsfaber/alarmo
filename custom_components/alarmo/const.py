@@ -100,6 +100,7 @@ EVENT_READY_TO_ARM_MODES_CHANGED = "ready_to_arm_modes_changed"
 
 ATTR_MODES = "modes"
 ATTR_ARM_MODE = "arm_mode"
+ATTR_CODE_ARM_REQUIRED = "code_arm_required"
 ATTR_CODE_DISARM_REQUIRED = "code_disarm_required"
 ATTR_CODE_MODE_CHANGE_REQUIRED = "code_mode_change_required"
 ATTR_REMOVE = "remove"

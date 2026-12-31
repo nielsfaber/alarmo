@@ -36,7 +36,6 @@ from homeassistant.components.alarm_control_panel import (
 )
 from homeassistant.components.alarm_control_panel import (
     DATA_COMPONENT,
-    ATTR_CODE_ARM_REQUIRED,
     AlarmControlPanelState,
     AlarmControlPanelEntity,
     AlarmControlPanelEntityFeature,
@@ -359,12 +358,12 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
     @property
     def code_arm_required(self):
         """Whether the code is required for arm actions."""
-        if not self._config or ATTR_CODE_ARM_REQUIRED not in self._config:
+        if not self._config or const.ATTR_CODE_ARM_REQUIRED not in self._config:
             return True  # assume code is needed (conservative approach)
         elif self._state != AlarmControlPanelState.DISARMED:
             return self._config[const.ATTR_CODE_MODE_CHANGE_REQUIRED]
         else:
-            return self._config[ATTR_CODE_ARM_REQUIRED]
+            return self._config[const.ATTR_CODE_ARM_REQUIRED]
 
     @property
     def arm_mode(self):
@@ -462,7 +461,7 @@ class AlarmoBaseEntity(AlarmControlPanelEntity, RestoreEntity):
         if (
             to_state != AlarmControlPanelState.DISARMED
             and self._state == AlarmControlPanelState.DISARMED
-            and not self._config[ATTR_CODE_ARM_REQUIRED]
+            and not self._config[const.ATTR_CODE_ARM_REQUIRED]
         ):
             _LOGGER.debug("Code is not required for arming, bypassing code validation.")
             self._changed_by = None
